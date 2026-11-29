@@ -3036,9 +3036,9 @@ function qOpenAt(){ const q = S.q; if (!q) return;
   try { map.fitBounds(at, {padding:[28, 28], maxZoom:12, animate:false}); QFIT = true; } catch (e){} }
 function redraw(){ qOpenAt(); draw(); strip(); try { featPts(); } catch (e){ /* the layers are set up further down; before then there is nothing to switch */ } writeHash(); }
 /* What's built and maintained: picking a measure that has its own point layer (Shelters, Campsites, Privies, Parking areas,
-   Bridges, Vistas) turns that layer on, so the points show over their cells. It goes off again when another measure or
+   Bridges, Vistas, and Maintained landscapes as areas) turns that layer on, so it shows over the cells. It goes off again when another measure or
    question is picked, unless it was already on or the visitor switched it themselves. */
-const FEATPT = {shel:'shelters', camp:'campsites', priv:'privies', park:'parking', brid:'bridges', vist:'vistas'};
+const FEATPT = {shel:'shelters', camp:'campsites', priv:'privies', park:'parking', brid:'bridges', vist:'vistas', mlac:'mland'};   /* and Maintained landscapes, drawn as areas */
 let featAuto = null;
 function featPts(){ const want = S.q && S.q.id === 'feat' && !S.m.find ? FEATPT[S.m.id] || null : null;
   if (want === (featAuto && featAuto.id)) return;
