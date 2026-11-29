@@ -705,6 +705,7 @@ aside{overflow-x:hidden}
 .qpick{position:fixed;z-index:1400;background:var(--panel);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;box-shadow:8px 0 24px rgba(0,0,0,.35)}
 .qph,.qfilt{position:sticky;z-index:2}.qph{top:0;background:var(--panel)}.qfilt{top:54px}
 .qpick[hidden]{display:none}
+.qpick.noanim{animation:none !important}
 .qph{display:flex;align-items:center;gap:10px;padding:14px 14px 6px 16px}.qph b{flex:1;font-size:17px;color:#fff}
 button.qpx.blktog{display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#1B2B42;color:#fff;font-size:19px;line-height:1;cursor:pointer}
 .qfilt{margin:4px 14px 6px 16px;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:#0F1C2E;color:#EEF3F8;font:inherit;font-size:15px}
@@ -1111,6 +1112,8 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
 .fcx{border-left:1px solid #3B5374 !important;color:var(--muted) !important;padding:4px 8px !important;font-size:16px !important}
 .fcadd{border:1px dashed #5A7394;background:none;border-radius:6px;padding:5px 11px;font:inherit;font-size:14px;color:#CFE6F5;cursor:pointer}
 .fcadd:hover{border-color:#3DD6F5;color:#3DD6F5}
+.fcexit{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.fcexit button{background:none;border:0;padding:2px 0;color:#8EC2F0;font:inherit;font-size:13.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #fcscrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2400}#fcscrim.on{display:block}
 .fcpop{position:fixed;z-index:2500;width:360px;background:#1C2E46;border:1px solid #3B5374;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--ink);overflow:auto;display:flex;flex-direction:column}
 .fcpop[hidden]{display:none}
