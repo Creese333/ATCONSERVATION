@@ -2999,6 +2999,7 @@ function draw(){ if (S.q.id === 'hist' && !S.m.find){ const sc = histScale();
   else if (S.ext === 'huc' && (!EXTQ.includes(S.q.id) || EXTNO.includes(S.q.id) || S.m.find)) setExt('corr', true);
   if (S.ext === 'corr') featSync();
   if (S.m.find && S.m.find.qf) askCells(S.m.find);   /* data files that arrive later can add matches */
+  document.body.classList.toggle('asking', !!(S.m.find && S.m.find.qf));
   phQSync(); if (PHQ()){ if (SPREADQ()) phPestCounts(); phFixM(); phLoad(phSp()); } else if (phTimer) phPlay(false);
   if (S.q.id === 'ffly' && !FFJ) ffData().catch(() => {});
   if (S.q.id === 'hist') histLoad();
@@ -3628,7 +3629,7 @@ function legend(){ const lv = dispLevel(), m = S.m; let h = `<h3><button type="b
       else t = i === 0 ? `up to ${fmt(hi,m.d)}${u}` : i === B.cols.length-1 ? `over ${fmt(B.b[i-1],m.d)}${u}` : `${fmt(B.b[i-1],m.d)} to ${fmt(hi,m.d)}${u}`;
       h += `<div class="row"><i style="background:${col}"></i><span>${t}</span></div>`; }); }
   h += m.nullHide && !m.find ? `<p class="sub">${esc(m.none)}</p>` : `<div class="row"><i class="hollow"></i><span>${m.find ? (m.find.qf ? 'Does not match' : 'Not recorded') : (m.none || 'No data for this measure')}</span></div>`;
-  if (m.find && m.find.qf) h += `<p class="sub">Cells that meet ${m.find.qf.any ? 'any' : 'all'} of your conditions. Change them under Results.</p>`;
+  if (m.find && m.find.qf) h += `<p class="sub">Cells that meet ${m.find.qf.any ? 'any' : 'all'} of your filters. Change them with Filters under Results.</p>`;
   else if (m.find) h += `<p class="sub">${m.find.complete ? 'A blank cell means no record there. It does not mean the species is absent.' : 'Partial results. Only each cell\'s ten most-recorded iNaturalist species can be searched, so a blank cell is not an absence.'}</p>`;
   if (m.note) h += `<p class="sub">${esc(m.note)}</p>`;
   if (m.cite) h += `<p class="sub legcite">${m.citeUrl ? `<a href="${m.citeUrl}" target="_blank" rel="noopener">${esc(m.cite)}</a>` : esc(m.cite)}</p>`;
@@ -3786,7 +3787,7 @@ function side(){ const lv = dispLevel(), el = $('#side'), q = S.q;
   let h = `<section class="qhead" style="--hue:${q.hue}"><div class="qcrumb">${S.m.find ? (S.m.find.qf ? 'Your own question' : 'Search') : 'Guiding question' + (QGRP[q.id] ? ' · ' + esc(QGRP[q.id]) : '')}</div><div class="qtitle"><h2>${S.m.find ? (S.m.find.qf ? 'Cells that match' : 'Search results') : esc(q.title)}</h2><button type="button" class="blktog qchange" data-blk="qs" aria-expanded="${!!S.side.qs}" aria-controls="qpick">All questions<i aria-hidden="true"></i></button></div>` +
     '<div class="qquick" id="qquick"></div>' + ANS.h + (typeof QTOUR !== 'undefined' && typeof TOURS !== 'undefined' && QTOUR[q.id] && !S.m.find && TOURS[QTOUR[q.id]] ? `<button type="button" class="qtour qtstart" data-tour="${QTOUR[q.id]}"><b>Take the ${esc(QTOUR[q.id])} tour</b> · ${TOURS[QTOUR[q.id]].steps.length} stops<span>Start</span></button>` : '') +
     `<div class="qpick" id="qpick"${S.side.qs ? '' : ' hidden'}><div class="qph"><b>Choose a question</b><button type="button" class="blktog qpx" data-blk="qs" aria-label="Close the question list">×</button></div><input class="qfilt" type="search" placeholder="Filter questions…" aria-label="Filter questions" autocomplete="off"><p class="qstart"><b>Start here:</b> pick a question to see its answer on the map. Not sure where to begin? <button type="button" class="qhow" data-howto="1">Show me how</button> · or try the <button type="button" class="qtour qtlink" data-tour="grassland">grassland tour</button>.</p>` +
-    `<nav class="qs" aria-label="Guiding questions">` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + `<button type="button" class="askq" data-askedit="1" aria-current="${!!(S.m.find && S.m.find.qf)}">Ask your own question<span>Find cells that meet conditions you set</span></button>` + '</nav></div></section>' +
+    `<nav class="qs" aria-label="Guiding questions">` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + `<button type="button" class="askq" data-askedit="1" aria-current="${!!(S.m.find && S.m.find.qf)}">Find cells<span>Your own question: filter cells by anything ACT measures</span></button>` + '</nav></div></section>' +
     '<nav class="ptabs" aria-label="Open in the panel">' + [['show', 'Measures'], ['res', 'Results'], ['charts', 'Charts'], ['prof', 'Profile'], ['about', 'About'], ['cell', 'Cell']].map(([k, t]) => `<button type="button" data-ptab="${k}" aria-pressed="${PTAB === k}">${t}</button>`).join('') + '</nav>';
   if (S.m.find){ const fs = findSummary(lv); el.innerHTML = h + `<div class="qbody">${fs[0]}${blk('results', 'Results', fs[1], 'res')}</div>`; return; }
   const extBlk = q.id === 'hist' && !S.m.find ? `<section class="blk extblk">${histAdmBlock().replace('<span>Extent</span>', '<h2>Extent</h2>')}${histBlock()}</section>` : !EXTQ.includes(q.id) ? '' : `<section class="blk extblk"><div class="extsw" role="group" aria-label="Extent"><h2>Extent</h2><button type="button" data-ext="corr" aria-pressed="${S.ext === 'corr'}">A.T. corridor</button><button type="button" data-ext="huc" aria-pressed="${S.ext === 'huc'}"${EXTNO.includes(q.id) ? ' disabled class="extna" title="The trail is measured along the trail itself, so the HUC10 watershed extent does not apply"' : S.extMsg && !EXT.huc && !/could not/.test(S.extMsg) ? ' disabled' : ''}>HUC10 watershed</button></div>` +
@@ -3855,7 +3856,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('button')
     if (S.ext !== want) setExt(want); else redraw(); LIVE.forEach(l => { if (l.local && l.on) liveLoad(l); }); return; }
   if (b.dataset.blk){ S.side[b.dataset.blk] = !S.side[b.dataset.blk]; store.set('side2', S.side); side(); return; }
   if (b.dataset.qg){ const g = b.dataset.qg; if (QGOFF.has(g)) QGOFF.delete(g); else QGOFF.add(g); store.set('qgroups', [...QGOFF]); side(); return; }
-  if (b.dataset.askedit){ askOpen(); return; }
+  if (b.dataset.askedit){ fpOpen(); return; }
   if (b.dataset.selall && S.m.find){ const lv = dispLevel(), e = S.m.find, L_ = D.levels[lv], cells = []; for (let c = 0; c < L_.id.length; c++) if (inSec(lv, c) && e.cells[lv].has(c)) cells.push(c);
     if (cells.length) selectMany(lv, cells, null, e.common || e.sci); return; }
   if (b.dataset.phrk){ S.ph.rk = b.dataset.phrk; side(); return; }
@@ -3916,37 +3917,44 @@ const askable = () => { const out = []; Q.filter(q => qVis(q) && !ASKNO.has(q.id
     try { if (m.hideFn && m.hideFn()) return; } catch (e){ return; }
     out.push(m); })); return out; };
 const askKey = m => m.q.id + '.' + m.id;
+/* names that make sense away from their question (in the filters, chips and sentences) */
+const ASKNAME = {'rest.grass':'Grassland restoration score', 'rest.forest':'Forest restoration score', 'tvul.score':'Trail vulnerability score', 'soil.vuln':'Soil trail vulnerability index'};
+const askLab = m => ASKNAME[askKey(m)] || m.label;
 const askM = k => { const [qi, mi] = k.split('.'), q = Q.find(x => x.id === qi); return q && q.m.find(x => x.id === mi); };
-const ASKOPS = {ge:'is at least', le:'is at most', has:'has any', none:'has none', is:'is'};
+const ASKOPS = {ge:'is at least', le:'is at most', has:'has any', none:'has none', is:'is', rng:'from'};
 function askVal(m, lv, c){ let v; try { v = m.get(lv, c); } catch (e){ v = null; } return v; }
 function askTest(k, lv, c){ const m = askM(k.k); if (!m) return false; let v = askVal(m, lv, c);
-  if (m.kind === 'cat') return k.op === 'is' ? v != null && D.cats[m.f][v] === k.v : k.op === 'has' ? v != null : v == null;
+  if (m.kind === 'cat') return k.op === 'is' ? v != null && (Array.isArray(k.v) ? k.v.includes(D.cats[m.f][v]) : D.cats[m.f][v] === k.v) : k.op === 'has' ? v != null : v == null;
   if (v == null && m.hollow0) v = 0;   /* a count with none in the cell */
   if (k.op === 'has') return v != null && v > 0;
   if (k.op === 'none') return v == null || v === 0;
   if (v == null) return false;
+  if (k.op === 'rng') return v >= k.v[0] - 1e-9 && v <= k.v[1] + 1e-9;
   return k.op === 'ge' ? v >= k.v : v <= k.v; }
 function askCells(e){ const qf = e.qf; e.cells = {};
   for (const lv of ['hex', 'cog', 'wheel']){ const s = new Set(), n = D.levels[lv].id.length;
     for (let c = 0; c < n; c++){ const r = qf.c.map(k => askTest(k, lv, c)); if (qf.any ? r.some(Boolean) : r.every(Boolean)) s.add(c); }
     e.cells[lv] = s; } }
 function askText(k){ const m = askM(k.k); if (!m) return '';
-  const nm = m.label, u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '';
-  if (k.op === 'has') return m.kind === 'cat' ? `${nm} has data` : `${nm}: has any`;
+  const nm = askLab(m), u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '';
+  if (k.op === 'has') return m.kind === 'cat' ? `${nm} has data` : m.noun ? `Has ${/^[aeiou]/i.test(m.noun[0]) ? 'an' : 'a'} ${m.noun[0]}` : `${nm}: has any`;
   if (k.op === 'none') return m.kind === 'cat' ? `${nm} has no data` : `${nm}: none`;
-  if (k.op === 'is') return `${nm} is ${CATCOL[m.f] && (CATCOL[m.f].find(x => x[0] === k.v) || [])[2] || k.v}`;
+  const d = m.int ? 0 : (m.d == null ? 1 : m.d);
+  if (k.op === 'is'){ const vs = (Array.isArray(k.v) ? k.v : [k.v]).map(x => CATCOL[m.f] && (CATCOL[m.f].find(e => e[0] === x) || [])[2] || x); return `${nm}: ${vs.join(' or ')}`; }
+  if (k.op === 'rng') return `${nm} ${fmt(k.v[0], d)} to ${fmt(k.v[1], d)}${u}`;
   return `${nm} ${ASKOPS[k.op]} ${fmt(k.v, m.int ? 0 : (m.d == null ? 1 : m.d))}${u}`; }
-const askCode = qf => (qf.any ? 'any' : 'all') + '|' + qf.c.map(k => [k.k, k.op, k.v == null ? '' : k.v].join('~')).join('|');
+const askCode = qf => (qf.any ? 'any' : 'all') + '|' + qf.c.map(k => [k.k, k.op, k.v == null ? '' : Array.isArray(k.v) ? k.v.join('^') : k.v].join('~')).join('|');
 function askParse(s){ const p = String(s).split('|'), any = p[0] === 'any';
   return {any, c:p.slice(1).map(x => { const [k, op, v] = x.split('~'), m = askM(k); if (!m || !ASKOPS[op]) return null;
-    return {k, op, v:op === 'ge' || op === 'le' ? Number(v) : op === 'is' ? v : null}; }).filter(k => k && (k.op !== 'ge' && k.op !== 'le' || isFinite(k.v)))}; }
+    return {k, op, v:op === 'ge' || op === 'le' ? Number(v) : op === 'rng' ? String(v).split('^').map(Number) : op === 'is' ? String(v).split('^') : null}; })
+    .filter(k => k && (k.op !== 'ge' && k.op !== 'le' || isFinite(k.v)) && (k.op !== 'rng' || k.v.length === 2 && k.v.every(isFinite)))}; }
 function askApply(qf, fly){ const e = {qf, key:'ask', th:(askM(qf.c[0].k) || {}).th, common:'Your question', kind:'cells', complete:true};
   askCells(e); setFind(e, fly); $('#find').value = ''; }
 function askSummary(lv){ const e = S.m.find, qf = e.qf, L_ = D.levels[lv], rows = []; let total = 0;
   for (let c = 0; c < L_.id.length; c++){ if (!inSec(lv, c)) continue; total++; if (e.cells[lv].has(c)) rows.push(c); }
   rows.sort((a, b) => L_.mi[a] - L_.mi[b]); const where = S.sec === 'all' ? '' : ' in ' + esc(secName());
   const bar = `<div class="findbar askbar"><div><b>Your question</b><span>Cells where ${qf.c.length > 1 ? (qf.any ? 'any of these is true' : 'all of these are true') : 'this is true'}:</span>` +
-    `<ul>${qf.c.map(k => `<li>${esc(askText(k))}</li>`).join('')}</ul></div><div class="askbtns"><button type="button" data-askedit="1">Change</button><button type="button" data-clearfind="1">Clear</button></div></div>`;
+    `<ul>${qf.c.map(k => `<li>${esc(askText(k))}</li>`).join('')}</ul></div><div class="askbtns"><button type="button" data-askedit="1">Filters</button><button type="button" data-clearfind="1">Clear</button></div></div>`;
   let h = `<p class="statline">${fmt(rows.length, 0)} of ${fmt(total, 0)} ${LV[lv].name} cells${where} match.</p>`;
   if (!rows.length) return [bar, h + '<p class="statline">None at this cell size. Try a larger cell size, another section, or looser conditions.</p>'];
   h += `<button type="button" class="selall" data-selall="1">Select all ${nCells(rows.length)}</button>`;
@@ -3956,49 +3964,128 @@ function askSummary(lv){ const e = S.m.find, qf = e.qf, L_ = D.levels[lv], rows 
   rows.slice(0, 400).forEach(c => { h += cellItem(lv, c, v0(c)); });
   return [bar, h + '</ol></div>' + (rows.length > 400 ? '<p class="statline">The first 400 are listed. Select all includes every one.</p>' : '')]; }
 
-/* the builder: a dialog with up to five conditions */
-let ASKD = null;
-function askRows(){ const box = $('#askconds'), ms = askable(), lv = dispLevel();
-  const byQ = new Map(); ms.forEach(m => { if (!byQ.has(m.q)) byQ.set(m.q, []); byQ.get(m.q).push(m); });
-  const opts = sel => [...byQ].map(([q, a]) => `<optgroup label="${esc(q.title)}">${a.map(m => `<option value="${askKey(m)}"${askKey(m) === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}</optgroup>`).join('');
-  box.innerHTML = ASKD.c.map((k, i) => { const m = askM(k.k), cat = m && m.kind === 'cat';
-    const ops = cat ? ['is', 'has', 'none'] : ['ge', 'le', 'has', 'none'];
-    let valH = '';
-    if (cat && k.op === 'is'){ const present = new Set(); const n = D.levels[lv].id.length;
-      for (let c = 0; c < n; c++){ const v = askVal(m, lv, c); if (v != null) present.add(D.cats[m.f][v]); }
-      ['hex', 'cog', 'wheel'].forEach(l => { if (l === lv) return; const n2 = D.levels[l].id.length; for (let c = 0; c < n2; c += 1){ const v = askVal(m, l, c); if (v != null) present.add(D.cats[m.f][v]); } });
-      const list = (CATCOL[m.f] || []).filter(e => present.has(e[0]));
-      if (k.v == null || !present.has(k.v)) k.v = list.length ? list[0][0] : null;
-      valH = `<select data-askv="${i}" aria-label="Value">${list.map(e => `<option value="${esc(e[0])}"${e[0] === k.v ? ' selected' : ''}>${esc(e[2] || e[0])}</option>`).join('')}</select>`; }
-    else if (!cat && (k.op === 'ge' || k.op === 'le')){ let lo = Infinity, hi = -Infinity; const n = D.levels[lv].id.length;
-      for (let c = 0; c < n; c++){ let v = askVal(m, lv, c); if (v == null && m.hollow0) v = 0; if (v != null && isFinite(v)){ if (v < lo) lo = v; if (v > hi) hi = v; } }
-      const d = m.int ? 0 : (m.d == null ? 1 : m.d), u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '';
-      if (k.v == null && isFinite(hi)) k.v = +(lo + (hi - lo) / 2).toFixed(d);
-      valH = `<input type="number" inputmode="decimal" step="${d ? 1 / 10 ** d : 1}" data-askv="${i}" value="${k.v == null ? '' : k.v}" aria-label="Value"><span class="askrng">${isFinite(hi) ? `${LV[lv].name} cells range ${fmt(lo, d)} to ${fmt(hi, d)}${u}` : 'No data at this cell size'}</span>`; }
-    return `<div class="askrow"><div class="askn">${i ? (ASKD.any ? 'or' : 'and') : 'Where'}</div><select data-askm="${i}" aria-label="Measure">${opts(k.k)}</select>` +
-      `<select data-askop="${i}" aria-label="Condition">${ops.map(o => `<option value="${o}"${o === k.op ? ' selected' : ''}>${ASKOPS[o]}</option>`).join('')}</select>${valH}` +
-      (ASKD.c.length > 1 ? `<button type="button" class="askdel" data-askdel="${i}" aria-label="Remove this condition">Remove</button>` : '') + '</div>'; }).join('');
-  $('#askadd').hidden = ASKD.c.length >= 5;
-  document.querySelectorAll('#askmode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'any') === ASKD.any))); }
-function askNew(){ const m = askable().find(x => x.q.id === 'feat' && x.id === 'shel') || askable()[0]; return {k:askKey(m), op:m.kind === 'cat' ? 'is' : 'has', v:null}; }
-function askOpen(){ const cur = S.m.find && S.m.find.qf;
-  ASKD = cur ? {any:cur.any, c:cur.c.map(k => Object.assign({}, k))} : {any:false, c:[askNew()]};
-  askRows(); const d = $('#ask'); d.showModal(); const dl = d.querySelector('.dlg'); if (dl) dl.scrollTop = 0; }
-{ const d = $('#ask'), box = $('#askconds');
-  box.addEventListener('change', e => { const t = e.target;
-    if (t.dataset.askm){ const k = ASKD.c[+t.dataset.askm], m = askM(t.value); k.k = t.value; k.op = m.kind === 'cat' ? 'is' : 'ge'; k.v = null; askRows(); }
-    else if (t.dataset.askop){ const k = ASKD.c[+t.dataset.askop]; k.op = t.value; if (k.op === 'has' || k.op === 'none') k.v = null; askRows(); }
-    else if (t.dataset.askv){ const k = ASKD.c[+t.dataset.askv]; k.v = t.tagName === 'SELECT' ? t.value : (t.value === '' ? null : Number(t.value)); } });
-  box.addEventListener('input', e => { const t = e.target; if (t.dataset.askv && t.tagName === 'INPUT'){ ASKD.c[+t.dataset.askv].v = t.value === '' ? null : Number(t.value); } });
-  box.addEventListener('click', e => { const b = e.target.closest('[data-askdel]'); if (b){ ASKD.c.splice(+b.dataset.askdel, 1); askRows(); } });
-  $('#askadd').onclick = () => { ASKD.c.push(askNew()); askRows(); };
-  $('#askmode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ ASKD.any = b.dataset.mode === 'any'; askRows(); } });
-  $('#askgo').onclick = () => { const bad = ASKD.c.find(k => (k.op === 'ge' || k.op === 'le') && !isFinite(k.v) || k.op === 'is' && k.v == null);
-    if (bad){ $('#askmsg').textContent = 'Fill in a value for each condition.'; return; } $('#askmsg').textContent = '';
-    d.close(); askApply({any:ASKD.any, c:ASKD.c.map(k => Object.assign({}, k))}, true);
-    if (VW() <= 860 && typeof PTAB !== 'undefined'){ const rb = document.querySelector('[data-ptab="res"]'); if (rb) rb.click(); } };
-  $('#askcancel').onclick = () => d.close();
-  $('#askbtn').onclick = () => { closeTools(); askOpen(); }; }
+/* ---------- the filter panel (Find cells) ----------
+   Works like the filters on a shopping or real estate site: switches for things a cell has, sliders with a small bar
+   chart for scores and amounts, checkboxes for types, each with counts that already take the other filters into account.
+   The map, the count and Results update as filters change. Filters always combine with "and". On a computer the panel
+   opens over the left of the map; on a phone it is a full-screen sheet with a Show button. */
+const FPOP = ['rest.grass', 'rest.forest', 'tvul.score', 'feat.shel', 'feat.camp', 'feat.vist', 'inv.edrr', 'wet.acres', 'soil.vuln', 'bird.bcc', 'veg.type', 'geo.lith', 'land.appa'];
+const FPSTART = [
+  ['Shelters on erodible trail', [{k:'feat.shel', op:'has'}, {k:'tvul.score', op:'rng', lo:70}]],
+  ['Grassland sites with vistas', [{k:'rest.grass', op:'rng', lo:60}, {k:'feat.vist', op:'has'}]],
+  ['Wetlands near campsites', [{k:'wet.acres', op:'has'}, {k:'feat.camp', op:'has'}]]];
+const FP = new Map();   /* the filters set, by measure key, in the order they were set */
+let FPV = {}, FPLV = '', FPQ = '', FPT = 0, FPOPEN = new Set(['Most used']), FPMORE = new Set();
+const fpCount = m => m.kind !== 'cat' && m.hollow0 && m.int && !!m.noun;   /* counts of things: a switch, "has a shelter" */
+function fpVals(k){ const lv = dispLevel(); if (FPLV !== lv){ FPV = {}; FPLV = lv; }
+  if (!FPV[k]){ const m = askM(k), n = D.levels[lv].id.length, a = new Array(n);
+    for (let c = 0; c < n; c++){ let v = askVal(m, lv, c); if (v == null && m.hollow0) v = 0; a[c] = v; } FPV[k] = a; }
+  return FPV[k]; }
+/* which cells each set filter lets through, and how many set filters each cell fails */
+function fpPass(){ const lv = dispLevel(), n = D.levels[lv].id.length, P = new Map(), fail = new Uint8Array(n), ok = new Uint8Array(n);
+  for (let c = 0; c < n; c++) ok[c] = inSec(lv, c) ? 1 : 0;
+  FP.forEach((k, key) => { const a = new Uint8Array(n); for (let c = 0; c < n; c++){ a[c] = askTest(k, lv, c) ? 1 : 0; if (!a[c]) fail[c]++; } P.set(key, a); });
+  return {lv, n, P, fail, ok}; }
+const fpBase = (X, key, c) => X.ok[c] && X.fail[c] - (X.P.has(key) && !X.P.get(key)[c] ? 1 : 0) === 0;
+function fpDec(m){ return m.int ? 0 : (m.d == null ? 1 : m.d); }
+function fpRange(key){ const a = fpVals(key); let lo = Infinity, hi = -Infinity; for (const v of a) if (v != null && isFinite(v)){ if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }
+function fpCtl(key){ const m = askM(key); if (!m) return ''; const k = FP.get(key), nm = esc(askLab(m));
+  if (fpCount(m)) return `<div class="fpf fptg" data-fk="${key}" role="switch" tabindex="0" aria-checked="${!!k}"><span>${esc(askText({k:key, op:'has'}))}</span><span class="fpc" data-fc></span><span class="fpsw"></span></div>`;
+  if (m.kind === 'cat') return `<div class="fpf" data-fk="${key}"><div class="fphd">${nm}</div><div data-fcb></div></div>`;
+  const [lo, hi] = fpRange(key); if (!isFinite(hi)) return `<div class="fpf" data-fk="${key}"><div class="fphd">${nm}<span>No data at this cell size</span></div></div>`;
+  const d = fpDec(m), st = hi - lo > 0 ? +((hi - lo) / 100).toFixed(Math.max(d, 2)) : 1, a = k ? k.v[0] : lo, b = k ? k.v[1] : hi;
+  return `<div class="fpf" data-fk="${key}" data-lo="${lo}" data-hi="${hi}"><div class="fphd">${nm}<span data-fv></span></div><div class="fphist" data-fh></div>` +
+    `<div class="fprng"><div class="fptr"></div><div class="fpsel" data-fs></div><input type="range" min="${lo}" max="${hi}" step="${st}" value="${a}" aria-label="${nm}, lowest"><input type="range" min="${lo}" max="${hi}" step="${st}" value="${b}" aria-label="${nm}, highest"></div></div>`; }
+function fpGroups(){ const ms = askable(), q = FPQ.trim().toLowerCase();
+  if (q){ const hit = ms.filter(m => (askLab(m) + ' ' + m.label + ' ' + m.q.title).toLowerCase().includes(q)).slice(0, 30);
+    return hit.length ? `<div class="fpgrp"><div class="fpbody">${hit.map(m => `<div class="fpqt">${esc(m.q.title)}</div>` + fpCtl(askKey(m))).join('')}</div></div>` : '<p class="fpnone">No measures match. Try another word.</p>'; }
+  const grp = [['Most used', FPOP.map(askM).filter(m => m && ms.includes(m))]];
+  const order = []; ms.forEach(m => { const g = QGRP[m.q.id] || 'Other'; if (!order.includes(g)) order.push(g); });
+  order.forEach(g => grp.push([g, ms.filter(m => (QGRP[m.q.id] || 'Other') === g)]));
+  return grp.map(([g, a]) => { const on = FPOPEN.has(g), n = a.filter(m => FP.has(askKey(m))).length;
+    let body = ''; if (on){ let lastQ = null; a.forEach(m => { if (g !== 'Most used' && m.q !== lastQ){ body += `<div class="fpqt">${esc(m.q.title)}</div>`; lastQ = m.q; } body += fpCtl(askKey(m)); }); }
+    return `<div class="fpgrp${on ? '' : ' shut'}"><button type="button" class="fpgh" data-fg="${esc(g)}" aria-expanded="${on}"><span>${esc(g)}${n ? `<em>${n}</em>` : ''}</span><i aria-hidden="true"></i></button>${on ? `<div class="fpbody">${body}</div>` : ''}</div>`; }).join(''); }
+function fpRender(){ const el = $('#fpgroups'); if (el) el.innerHTML = fpGroups(); fpUpdate(); }
+/* everything that depends on the filters, updated in place so a slider being dragged is never replaced */
+function fpUpdate(){ const X = fpPass(); let n = 0, total = 0; for (let c = 0; c < X.n; c++){ if (!X.ok[c]) continue; total++; if (!X.fail[c]) n++; }
+  const lvn = LV[X.lv].name, cs = [...FP.values()];
+  $('#fpn').textContent = fmt(n, 0); $('#fpof').textContent = `of ${fmt(total, 0)} ${lvn} cells${S.sec === 'all' ? '' : ' in ' + secName()} match`;
+  $('#fpshow').textContent = `Show ${fmt(n, 0)} ${n === 1 ? 'cell' : 'cells'}`;
+  $('#fpsent').textContent = cs.length ? 'Cells with ' + cs.map(fpPhrase).join(cs.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ', and $1') + '.' : 'No filters yet. Start from an example, or set any filter below.';
+  $('#fpsel').hidden = $('#fpclear').hidden = !cs.length || !n; if (cs.length && !n) $('#fpclear').hidden = false;
+  $('#fpchips').innerHTML = cs.map(k => `<span class="fpchip">${esc(askText(k))}<button type="button" data-fx="${esc(k.k)}" aria-label="Remove ${esc(askText(k))}">×</button></span>`).join('');
+  const fab = $('#fpfab'); if (fab) fab.querySelector('em').textContent = cs.length;
+  document.querySelectorAll('#fpgroups [data-fk]').forEach(el => { const key = el.dataset.fk, m = askM(key), a = fpVals(key), k = FP.get(key);
+    if (el.classList.contains('fptg')){ let c0 = 0; for (let c = 0; c < X.n; c++) if (fpBase(X, key, c) && a[c] > 0) c0++;
+      el.setAttribute('aria-checked', String(!!k)); el.querySelector('[data-fc]').textContent = fmt(c0, 0); return; }
+    if (m.kind === 'cat'){ const cnt = new Map(); for (let c = 0; c < X.n; c++){ if (!fpBase(X, key, c)) continue; const v = askVal(m, X.lv, c); if (v != null){ const lab = D.cats[m.f][v]; cnt.set(lab, (cnt.get(lab) || 0) + 1); } }
+      const sel = k ? k.v : [], all = (CATCOL[m.f] || []).filter(e => cnt.has(e[0]) || sel.includes(e[0])).sort((x, y) => (cnt.get(y[0]) || 0) - (cnt.get(x[0]) || 0)), more = FPMORE.has(key), show = more ? all : all.slice(0, 6);
+      el.querySelector('[data-fcb]').innerHTML = show.map(e => `<label class="fpcb"><input type="checkbox" value="${esc(e[0])}"${sel.includes(e[0]) ? ' checked' : ''}><span>${esc(e[2] || e[0])}</span><span class="fpc">${fmt(cnt.get(e[0]) || 0, 0)}</span></label>`).join('') +
+        (all.length > 6 ? `<button type="button" class="fpmore" data-fm="${key}">${more ? 'Show fewer' : `Show ${all.length - 6} more`}</button>` : '') + (all.length ? '' : '<p class="fpnone">None among the cells that match the other filters.</p>');
+      return; }
+    if (el.dataset.lo == null) return;
+    const lo = +el.dataset.lo, hi = +el.dataset.hi, d = fpDec(m), u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '', B = 24, h = new Array(B).fill(0);
+    for (let c = 0; c < X.n; c++){ if (!fpBase(X, key, c)) continue; const v = a[c]; if (v == null || !isFinite(v)) continue; h[Math.min(B - 1, Math.floor((v - lo) / ((hi - lo) || 1) * B))]++; }
+    const r = el.querySelectorAll('input'), x0 = Math.min(+r[0].value, +r[1].value), x1 = Math.max(+r[0].value, +r[1].value), mx = Math.max(...h, 1);
+    el.querySelector('[data-fh]').innerHTML = h.map((v, i) => { const b0 = lo + i / B * (hi - lo), b1 = lo + (i + 1) / B * (hi - lo); return `<i class="${b1 > x0 && b0 <= x1 ? 'on' : ''}" style="height:${Math.max(3, v / mx * 100)}%"></i>`; }).join('');
+    fpSlide(el, x0, x1, lo, hi, d, u); }); }
+/* the filters read back as one sentence: "Cells with a shelter and a vulnerability score of 70 to 100." */
+const fpLow = s => /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+function fpPhrase(k){ const m = askM(k.k); if (!m) return ''; const nm = fpLow(askLab(m)), art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
+  if (k.op === 'has') return m.noun ? art(m.noun[0]) : 'some ' + nm;
+  if (k.op === 'none') return 'no ' + nm;
+  if (k.op === 'is'){ const vs = (Array.isArray(k.v) ? k.v : [k.v]).map(x => CATCOL[m.f] && (CATCOL[m.f].find(e => e[0] === x) || [])[2] || x); return `${art(nm)} of ${vs.join(' or ')}`; }
+  return art(askText(k).replace(askLab(m), nm)).replace(nm + ' ', nm + ' of '); }
+function fpSlide(el, x0, x1, lo, hi, d, u){ el.querySelector('[data-fv]').textContent = x0 <= lo && x1 >= hi ? 'Any' : `${fmt(x0, d)} to ${fmt(x1, d)}${u}`;
+  const s = el.querySelector('[data-fs]'), w = (hi - lo) || 1; s.style.left = (x0 - lo) / w * 100 + '%'; s.style.width = (x1 - x0) / w * 100 + '%'; }
+/* set the map to the filters: live, a moment after the last change */
+function fpApply(now){ clearTimeout(FPT); const go = () => { const cs = [...FP.values()].map(k => Object.assign({}, k, {v:Array.isArray(k.v) ? k.v.slice() : k.v}));
+    if (!cs.length){ if (S.m.find && S.m.find.qf) clearFind(); }
+    else if (S.m.find && S.m.find.qf){ S.m.find.qf = {any:false, c:cs}; S.m.find.th = (askM(cs[0].k) || {}).th; askCells(S.m.find); redraw(); }
+    else { askApply({any:false, c:cs}, false); }
+    fpUpdate(); };
+  if (now) go(); else { fpUpdate(); FPT = setTimeout(go, 220); } }
+function fpOpen(){ const cur = S.m.find && S.m.find.qf; FP.clear(); FPV = {}; FPLV = '';
+  if (cur) cur.c.forEach(k => { const m = askM(k.k); if (!m) return;
+    /* links made with the earlier builder: at least / at most become a range */
+    if (k.op === 'ge' || k.op === 'le'){ const [lo, hi] = fpRange(k.k); FP.set(k.k, {k:k.k, op:'rng', v:k.op === 'ge' ? [k.v, hi] : [lo, k.v]}); }
+    else if (k.op === 'is') FP.set(k.k, {k:k.k, op:'is', v:Array.isArray(k.v) ? k.v.slice() : [k.v]});
+    else FP.set(k.k, Object.assign({}, k)); FPOPEN.add(QGRP[m.q.id] || 'Other'); });
+  fpPlace(); FPQ = ''; $('#fpsearch').value = ''; document.body.classList.add('fpon'); closeTools(); fpRender(); $('#fpscroll').scrollTop = 0;
+  setTimeout(() => { const f = $('#fpclose'); if (f) f.focus({preventScroll:true}); }, 50); }
+/* on a computer the panel lies over the left-hand panel, from under the header to the bottom of the window */
+function fpPlace(){ const a = document.querySelector('aside'), r = a && a.getBoundingClientRect(), fp = $('#fp');
+  if (r && r.width){ fp.style.setProperty('--fpt', Math.max(0, r.top) + 'px'); fp.style.setProperty('--fpw', r.width + 'px'); } }
+addEventListener('resize', () => { if (document.body.classList.contains('fpon')) fpPlace(); });
+function fpClose(){ document.body.classList.remove('fpon'); }
+function fpStart(i){ FP.clear(); FPV = {}; FPST(FPSTART[i][1]); FPSTART[i][1].forEach(s => { const m = askM(s.k); if (m) FPOPEN.add(QGRP[m.q.id] || 'Other'); }); fpRender(); fpApply(true); }
+function FPST(list){ list.forEach(s => { const m = askM(s.k); if (!m) return; if (s.op === 'rng'){ const [lo, hi] = fpRange(s.k); FP.set(s.k, {k:s.k, op:'rng', v:[Math.max(lo, s.lo == null ? lo : s.lo), Math.min(hi, s.hi == null ? hi : s.hi)]}); } else FP.set(s.k, {k:s.k, op:s.op, v:null}); }); }
+{ const fp = $('#fp');
+  $('#fpstart').innerHTML = FPSTART.map((s, i) => `<button type="button" data-fst="${i}">${esc(s[0])}</button>`).join('');
+  fp.addEventListener('click', e => { const t = e.target;
+    const st = t.closest('[data-fst]'); if (st){ fpStart(+st.dataset.fst); return; }
+    const g = t.closest('[data-fg]'); if (g){ const n = g.dataset.fg; if (FPOPEN.has(n)) FPOPEN.delete(n); else FPOPEN.add(n); fpRender(); return; }
+    const x = t.closest('[data-fx]'); if (x){ FP.delete(x.dataset.fx); fpRender(); fpApply(true); return; }
+    const mo = t.closest('[data-fm]'); if (mo){ const k = mo.dataset.fm; if (FPMORE.has(k)) FPMORE.delete(k); else FPMORE.add(k); fpUpdate(); return; }
+    const tg = t.closest('.fptg'); if (tg){ const k = tg.dataset.fk; if (FP.has(k)) FP.delete(k); else FP.set(k, {k, op:'has', v:null}); fpApply(); return; } });
+  fp.addEventListener('keydown', e => { const tg = e.target.closest && e.target.closest('.fptg'); if (tg && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); tg.click(); } if (e.key === 'Escape') fpClose(); });
+  fp.addEventListener('input', e => { const t = e.target;
+    if (t.id === 'fpsearch'){ FPQ = t.value; fpRender(); return; }
+    const f = t.closest('.fpf'); if (!f || t.type !== 'range') return; const key = f.dataset.fk, m = askM(key), r = f.querySelectorAll('input'), lo = +f.dataset.lo, hi = +f.dataset.hi;
+    const x0 = Math.min(+r[0].value, +r[1].value), x1 = Math.max(+r[0].value, +r[1].value), d = fpDec(m);
+    fpSlide(f, x0, x1, lo, hi, d, m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '');
+    if (x0 <= lo && x1 >= hi) FP.delete(key); else FP.set(key, {k:key, op:'rng', v:[+x0.toFixed(d), +x1.toFixed(d)]});
+    fpApply(); });
+  fp.addEventListener('change', e => { const t = e.target; if (t.type !== 'checkbox') return; const key = t.closest('.fpf').dataset.fk, k = FP.get(key) || {k:key, op:'is', v:[]};
+    k.v = t.checked ? [...new Set([...k.v, t.value])] : k.v.filter(v => v !== t.value); if (k.v.length) FP.set(key, k); else FP.delete(key); fpApply(); });
+  $('#fpclose').onclick = fpClose;
+  $('#fpshow').onclick = () => { fpApply(true); fpClose(); if (VW() <= 860){ const rb = document.querySelector('[data-ptab="res"]'); if (rb) rb.click(); } };
+  $('#fpclear').onclick = () => { FP.clear(); fpRender(); fpApply(true); };
+  $('#fpsel').onclick = () => { fpApply(true); const e = S.m.find; if (!e || !e.qf) return; const lv = dispLevel(), L_ = D.levels[lv], cells = [];
+    for (let c = 0; c < L_.id.length; c++) if (inSec(lv, c) && e.cells[lv].has(c)) cells.push(c);
+    if (cells.length){ fpClose(); selectMany(lv, cells, null, 'Your question'); } };
+  $('#fpfab').onclick = () => fpOpen();
+  $('#askbtn').onclick = () => { closeTools(); fpOpen(); }; }
 /* ---------- one search for everything: species and vegetation types, trail features and places, historic resources,
    tract numbers (looked up live in the administrative areas layer), trail miles, grid IDs and trail clubs.
    Results are grouped by kind; a species shows where it is recorded, everything else zooms there and opens its cell. */

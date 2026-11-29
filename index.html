@@ -1097,35 +1097,75 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
     border:1px solid var(--line) !important;border-radius:6px !important;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 }
 
-/* Ask your own question */
+/* Find cells: the filter panel */
 #askbtn i{width:12px;height:11px;flex:none;background:#C2CEDB;clip-path:polygon(0 0,100% 0,62% 48%,62% 100%,38% 86%,38% 48%)}
-#ask{max-width:720px}
-#ask .asklead{color:var(--muted);font-size:15px}
-#askmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
-#askmode span{font-size:14px;color:var(--muted);margin-right:4px}
-#askmode button,#askadd,.askfoot button,.askdel{border:1px solid #4A6182;background:none;color:#E3EAF2;border-radius:4px;padding:5px 11px;font-size:14px}
-#askmode button[aria-pressed=true]{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
-.askrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.askrow .askn{font-size:13px;color:#3DD6F5;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.askrow select,.askrow input{background:#0F2238;color:#E3EAF2;border:1px solid #4A6182;border-radius:4px;padding:6px 8px;font:inherit;font-size:14.5px;min-width:0}
-.askrow select[data-askm]{grid-column:2 / 4}
-.askrow select[data-askop]{grid-column:2}
-.askrow [data-askv]{grid-column:3;width:9em}
-.askrow select[data-askv]{width:auto;max-width:100%;grid-column:2 / 4}
-.askrow .askrng{grid-column:2 / 4;font-size:12.5px;color:var(--muted)}
-.askrow .askdel{grid-column:2;justify-self:start;font-size:13px;padding:3px 9px;color:var(--muted)}
-#askadd{margin:6px 0 4px}
-.askfine{font-size:12.5px;color:var(--muted);margin-top:8px}
-#askmsg{color:#FFB4A8;font-size:14px;min-height:1em;margin:4px 0}
-.askfoot{display:flex;justify-content:flex-end;gap:8px}
-#askgo{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
+#fp{display:none;position:fixed;left:0;top:var(--fpt,62px);bottom:0;width:var(--fpw,390px);z-index:1500;background:var(--panel);border-right:1px solid #0A131F;flex-direction:column;color:var(--ink)}
+body.fpon #fp{display:flex}
+.fphead{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.fpcrumb{font-size:12.5px;color:var(--muted);letter-spacing:.03em}
+.fphead h2{font-size:22px;margin:0;font-weight:600}
+#fpclose,.fpacts button,.fpmore,#fpsearch{font:inherit}
+#fpclose{border:1px solid #4A6182;background:none;color:var(--ink);border-radius:4px;padding:5px 12px;font-size:14px}
+#fpscroll{overflow-y:auto;padding:12px 16px 16px;flex:1;min-height:0}
+.fplab{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+#fpstart{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+#fpstart button{border:1px solid #3A5170;background:#1C3049;color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13.5px}
+#fpstart button:hover{border-color:#3DD6F5}
+.fpsum{border:1px solid #1F6B7A;border-left:5px solid #3DD6F5;background:#152B33;border-radius:5px;padding:9px 12px;margin-bottom:10px}
+#fpsent{margin:0;font-size:15px;line-height:1.4}
+.fpn{margin-top:4px}.fpn b{font-size:27px;color:#3DD6F5;font-weight:700}.fpn span{font-size:13.5px;color:var(--muted)}
+.fpacts{display:flex;gap:8px;margin-top:6px}
+.fpacts button{border:1px solid #4A6182;background:none;color:var(--ink);border-radius:4px;padding:5px 11px;font-size:13.5px}
+.fpacts .fppri,#fpshow{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
+#fpchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.fpchip{display:inline-flex;align-items:center;gap:4px;background:#0F3B47;border:1px solid #2B7D8F;color:#DDF7FD;border-radius:999px;padding:2px 4px 2px 10px;font-size:13px}
+.fpchip button{background:none;border:0;color:#9FE9F8;font-size:17px;line-height:1;padding:0 5px;cursor:pointer}
+#fpsearch{width:100%;background:#0F2238;border:1px solid #4A6182;border-radius:4px;color:var(--ink);padding:8px 10px;font-size:15px;margin:2px 0 6px}
+.fpgrp{border-top:1px solid var(--line)}
+.fpgh{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:var(--ink);font:inherit;font-size:15.5px;font-weight:600;padding:10px 0;cursor:pointer;text-align:left}
+.fpgh em{font-style:normal;font-size:12px;color:#0B1B2E;background:#3DD6F5;border-radius:999px;padding:0 7px;margin-left:8px}
+.fpgh i{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:4px}
+.fpgrp.shut .fpgh i{transform:rotate(-45deg)}
+.fpbody{padding:0 0 8px}
+.fpqt{font-size:12px;color:var(--muted);margin:8px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.fpf{margin:0 0 12px}
+.fphd{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;margin-bottom:3px}
+.fphd span{color:var(--muted);font-size:13px;white-space:nowrap}
+.fphist{display:flex;align-items:flex-end;gap:1px;height:30px}
+.fphist i{flex:1;background:#3A4F6B;border-radius:1px 1px 0 0}.fphist i.on{background:#3DD6F5}
+.fprng{position:relative;height:24px}
+.fprng input{position:absolute;left:0;right:0;top:0;width:100%;margin:0;pointer-events:none;-webkit-appearance:none;appearance:none;background:none;height:24px}
+.fprng input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #3DD6F5;cursor:pointer}
+.fprng input::-moz-range-thumb{pointer-events:auto;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid #3DD6F5}
+.fprng input:focus-visible::-webkit-slider-thumb{outline:2px solid #fff;outline-offset:2px}
+.fptr{position:absolute;left:0;right:0;top:11px;height:3px;background:#3A4F6B;border-radius:2px}
+.fpsel{position:absolute;top:11px;height:3px;background:#3DD6F5}
+.fptg{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14.5px;cursor:pointer;margin:0}
+.fptg .fpc{margin-left:auto;color:var(--muted);font-size:13px}
+.fpsw{width:38px;height:22px;border-radius:11px;background:#3A4F6B;position:relative;flex:none}
+.fpsw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .12s}
+.fptg[aria-checked=true] .fpsw{background:#3DD6F5}.fptg[aria-checked=true] .fpsw::after{left:19px}
+.fptg:focus-visible{outline:2px solid #3DD6F5;outline-offset:2px}
+.fpcb{display:flex;align-items:center;gap:9px;padding:3px 0;font-size:14.5px;cursor:pointer}
+.fpcb input{width:17px;height:17px;accent-color:#3DD6F5;flex:none}
+.fpcb .fpc{margin-left:auto;color:var(--muted);font-size:13px}
+.fpmore{background:none;border:0;color:#8EC2F0;font-size:13.5px;padding:2px 0;cursor:pointer}
+.fpnone{color:var(--muted);font-size:13.5px;margin:4px 0}
+.fpfine{font-size:12.5px;color:var(--muted);margin-top:10px}
+#fpshow{display:none;border:0;border-radius:6px;margin:8px 16px 12px;padding:13px;font:inherit;font-size:16px;font-weight:700}
+#fpfab{display:none}
 .askbar{border-color:#1F6B7A;border-left-color:#3DD6F5;background:#152B33}
 .askbar ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 .askbar .askbtns{display:flex;flex-direction:column;gap:6px}
 .qs .askq{border:1px dashed #3DD6F5 !important;margin-top:8px}
 .qs .askq span{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
-body.stackui #ask{width:calc(100vw - 16px);max-width:none;margin:auto}
-body.stackui #ask .dlg{padding:14px 14px 16px;max-height:88dvh}
+@media (max-width:860px){
+  #fp{position:fixed;inset:0;top:0;width:auto;z-index:2000;border:0}
+  body.fpon{overflow:hidden}
+  #fpshow{display:block}
+  body.asking #fpfab{display:flex;position:absolute;left:10px;bottom:12px;z-index:25;align-items:center;gap:8px;background:#3DD6F5;color:#0B1B2E;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;font-size:15.5px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #fpfab em{font-style:normal;background:#0B1B2E;color:#3DD6F5;border-radius:999px;padding:0 8px;font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -1152,6 +1192,20 @@ body.stackui #ask .dlg{padding:14px 14px 16px;max-height:88dvh}
 
 <div id="mapwrap">
   <div id="map" role="application" aria-label="Map of the Appalachian Trail corridor grid"></div>
+  <section id="fp" aria-label="Find cells: filters">
+    <div class="fphead"><div><div class="fpcrumb">Your own question</div><h2>Find cells</h2></div><button type="button" id="fpclose">Done</button></div>
+    <div id="fpscroll">
+      <div class="fpstart"><div class="fplab">Start from an example</div><div id="fpstart"></div></div>
+      <div class="fpsum"><p id="fpsent"></p><div class="fpn"><b id="fpn">0</b> <span id="fpof"></span></div>
+        <div class="fpacts"><button type="button" id="fpsel" class="fppri">Select all to export</button><button type="button" id="fpclear">Clear all</button></div></div>
+      <div id="fpchips"></div>
+      <input type="search" id="fpsearch" placeholder="Search measures, e.g. soil, birds, slope" aria-label="Search measures">
+      <div id="fpgroups"></div>
+      <p class="fpfine">Corridor cells, at the cell size on the map. Flowering, fireflies, forest pests by species, migration and historic resources depend on other picks, so they are not here.</p>
+    </div>
+    <button type="button" id="fpshow">Show cells</button>
+  </section>
+  <button type="button" id="fpfab">Filters <em>0</em></button>
   <div id="ctls">
     <div id="ctlrow1">
       <div id="levels" class="mapctl" role="group" aria-label="Cell size"></div>
@@ -1160,7 +1214,7 @@ body.stackui #ask .dlg{padding:14px 14px 16px;max-height:88dvh}
         <div id="toolsbody" role="group" aria-label="Map tools">
           <button id="cellsbtn" type="button" aria-pressed="true" title="Turn the colored cells on or off to see the basemap"><i aria-hidden="true"></i><span>Cells on</span></button>
           <button id="boxbtn" type="button" aria-pressed="false" title="Draw a box on the map to select every cell inside it"><i aria-hidden="true"></i><span>Select area</span></button><button id="pickbtn" type="button" aria-pressed="false" title="Tap cells to add or remove them from the selection (on a computer, Shift-click works any time)"><i aria-hidden="true"></i><span>Pick cells</span></button>
-          <button id="askbtn" type="button" title="Find the cells that meet conditions you set"><i aria-hidden="true"></i><span>Ask a question</span></button>
+          <button id="askbtn" type="button" title="Filter the cells by anything ACT measures"><i aria-hidden="true"></i><span>Find cells</span></button>
           <button id="clearbtn" type="button" hidden>Clear selection</button>
         </div>
       </div>
@@ -1188,18 +1242,6 @@ body.stackui #ask .dlg{padding:14px 14px 16px;max-height:88dvh}
   <svg id="stripsvg" role="img" aria-label="Chart of the selected measure along the trail from Georgia to Maine"></svg>
 </section>
 
-<dialog id="ask" aria-labelledby="askh">
-  <div class="dlg">
-    <h2 id="askh">Ask your own question</h2>
-    <p class="asklead">Find the cells that meet conditions you set, across any of the guiding questions. For example: at least one shelter, a trail vulnerability score of at least 70, and wetlands present.</p>
-    <div id="askmode" role="group" aria-label="Combine conditions"><span>Cells must meet</span><button type="button" data-mode="all" aria-pressed="true">All conditions</button><button type="button" data-mode="any" aria-pressed="false">Any condition</button></div>
-    <div id="askconds"></div>
-    <button type="button" id="askadd">+ Add a condition</button>
-    <p class="askfine">Counts, scores and shares are read at the cell size on the map. Flowering, fireflies, forest pests by species, migration and historic resources depend on other picks, so they are not listed.</p>
-    <p id="askmsg" role="alert"></p>
-    <div class="askfoot"><button type="button" id="askcancel">Cancel</button><button type="button" id="askgo">Show matching cells</button></div>
-  </div>
-</dialog>
 <dialog id="about">
   <div class="dlg">
     <h2>About this data</h2>
