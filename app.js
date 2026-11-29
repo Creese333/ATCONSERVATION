@@ -3934,7 +3934,7 @@ const askKey = m => m.q.id + '.' + m.id;
 /* names that make sense away from their question (in the filters, chips and sentences) */
 const ASKNAME = {'rest.grass':'Grassland restoration score', 'rest.forest':'Forest restoration score', 'tvul.score':'Trail vulnerability score', 'soil.vuln':'Soil trail vulnerability index'};
 /* how 'has any' reads for measures whose noun does not make a good chip */
-var ASKHAS = {'inv.edrr':'Priority invasives reported', 'wet.sens':'Possibly sensitive wetlands', 'land.appa':'On NPS – APPA land', 'wet.acres':'Has wetlands'};
+var ASKHAS = {'inv.edrr':'Priority invasives reported', 'inv.pest':'Forest pest records reported', 'wet.sens':'Possibly sensitive wetlands', 'land.appa':'On NPS – APPA land', 'wet.acres':'Has wetlands'};
 const askLab = m => ASKNAME[askKey(m)] || m.label;
 const askM = k => { const [qi, mi] = k.split('.'), q = Q.find(x => x.id === qi); return q && q.m.find(x => x.id === mi); };
 const ASKOPS = {ge:'is at least', le:'is at most', has:'has any', none:'has none', is:'is', rng:'from', cls:'in class'};
@@ -3992,13 +3992,13 @@ function askSummary(lv){ const e = S.m.find, qf = e.qf, L_ = D.levels[lv], rows 
 /* Find cells: five example questions, each a set of filters. 'top' and 'low' are the two highest or lowest classes of
    the map legend at the cell size on screen */
 var ASKEX = [
-  ['Which shelters sit on trail most at risk of erosion?', [['feat.shel', 'has'], ['tvul.score', 'top']]],
-  ['Where could grassland restoration also open a vista?', [['rest.grass', 'top'], ['feat.vist', 'has']]],
   ['Where are priority invasive plants reported near campsites?', [['inv.edrr', 'has'], ['feat.camp', 'has']]],
+  ['Where could grassland restoration also open a vista?', [['rest.grass', 'top'], ['feat.vist', 'has']]],
   ['Where do Birds of Conservation Concern live away from human noise?', [['bird.bcc', 'top'], ['snd.imp', 'low']]],
-  ['Which possibly sensitive wetlands lie on NPS – APPA land?', [['wet.sens', 'has'], ['land.appa', 'has']]]];
+  ['Where is recent canopy loss showing up with forest pest records?', [['fcond.lossrecent', 'top'], ['inv.pest', 'has']]],
+  ['Where is open habitat losing ground to invasive plants?', [['veg.open', 'top'], ['inv.pct', 'top']]]];
 var ASKEXO = false;
-function askEx(i){ const lv = dispLevel(), list = [];
+function askEx(i){ const lv = 'hex', list = [];
   ASKEX[i][1].forEach(([k, how]) => { const m = askM(k); if (!m) return;
     if (how === 'has') list.push({k, op:'has', v:null});
     else { const n = fcClasses(m, lv).length; if (!n) return; list.push({k, op:'cls', v:how === 'top' ? (n > 1 ? [n - 2, n - 1] : [0]) : (n > 1 ? [0, 1] : [0]), lv}); } });
@@ -4055,7 +4055,9 @@ function fcPickList(){ const q = $('#fcq').value.trim().toLowerCase(), used = ne
   $('#fclist').innerHTML = h; }
 /* step 2: the choices for one measure */
 function fcEdit(key, anchor){ const m = askM(key); if (!m) return; const k0 = fcCur().find(k => k.k === key);
-  FC.key = key; FC.lv = k0 && k0.lv || dispLevel(); FC.cur = new Set(k0 ? (k0.op === 'has' ? ['y'] : k0.op === 'none' ? ['n'] : k0.v) : []);
+  /* classes are those of 1 sq mi cells, where matches are decided: acres and counts grow with cell size, so a 49 sq mi
+     class would fit no 1 sq mi cell */
+  FC.key = key; FC.lv = k0 && k0.lv || 'hex'; FC.cur = new Set(k0 ? (k0.op === 'has' ? ['y'] : k0.op === 'none' ? ['n'] : k0.v) : []);
   $('#fcpick').hidden = true; fcEditDraw(); fcPlace($('#fcedit'), anchor || FCANCHOR); }
 function fcEditDraw(){ const key = FC.key, m = askM(key), kind = fcKind(m), B = fcBase(key), lv = B.lv, cur = FC.cur, clv = FC.lv;
   let opts = [];
@@ -4066,7 +4068,7 @@ function fcEditDraw(){ const key = FC.key, m = askM(key), kind = fcKind(m), B = 
   else { const L = fcClasses(m, clv), cnt = new Array(L.length).fill(0); B.cells.forEach(c => { const i = fcClass(m, clv, askVal(m, lv, c)); if (i >= 0) cnt[i]++; });
     opts = L.map(x => ({id:x.i, name:x.name, sub:x.rng, col:x.col, n:cnt[x.i]})); }
   const would = cur.size ? B.cells.filter(c => askTest(fcCond(), lv, c)).length : null;
-  const help = (kind === 'cls' ? `The classes and colours of the map legend at ${LV[clv].name}. Pick one or more.` : kind === 'yes' ? 'Pick one.' : 'Pick one or more.') + ' Counts are 1 sq mi cells.';
+  const help = (kind === 'cls' ? `Classes of ${LV[clv].name} cells, in the map legend's colours. Pick one or more.` : kind === 'yes' ? 'Pick one.' : 'Pick one or more.') + ' Counts are 1 sq mi cells.';
   $('#fcedit').innerHTML = `<div class="fchd"><b>${esc(askLab(m))}</b><p>${esc(m.q.title)}</p><p>${help}</p></div><div class="fcch" role="group" aria-label="${esc(askLab(m))}">` +
     opts.map(o => `<button type="button" class="fcc${cur.has(o.id) ? ' on' : ''}" data-fv="${esc(o.id)}" aria-pressed="${cur.has(o.id)}"><span class="fcbx"></span>${o.col ? `<span class="fcsw" style="background:${o.col}"></span>` : ''}<span class="fcnm">${esc(o.name)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><small class="fcn">${fmt(o.n, 0)} ${o.n === 1 ? 'cell' : 'cells'}</small></button>`).join('') +
     (opts.length ? '' : '<p class="fcempty">No cells with this measure match the other filters.</p>') +
