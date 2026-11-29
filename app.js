@@ -2691,7 +2691,9 @@ const QGRP = {rest:'Priorities', tvul:'Priorities', pri:'Priorities', inv:'Threa
   phen:'Plants and wildlife', ffly:'Plants and wildlife', rec:'Plants and wildlife', geo:'Land, water and climate', soil:'Land, water and climate', wet:'Land, water and climate', wx:'Land, water and climate', snd:'Land, water and climate', vs:'Land, water and climate',
   hist:'Cultural resources', cult:'Cultural resources', feat:'Stewardship', eff:'Plants and wildlife', land:'Stewardship'};
 const QGOFF = new Set();   // folded question groups (filled from this browser's settings below)
-const qVis = x => x.id !== 'pri' || JERRY;
+/* questions taken off the list: What can be seen from the trail? covers a few overlooks, not the whole trail */
+const QOFF = new Set(['vs']);
+const qVis = x => !QOFF.has(x.id) && (x.id !== 'pri' || JERRY);
 { const ord = ['rest','tvul','pri','feat','land','inv','fcond','pest','pinv','veg','bird','mig','phen','ffly','rec','eff','geo','soil','wet','wx','snd','vs','hist','cult']; Q.sort((a,b) => ord.indexOf(a.id) - ord.indexOf(b.id)); }
 Q.forEach(q => q.m.forEach(m => { m.q = q; m.th = m.th || q.th; m.kind = m.kind || 'seq';
   m.get = m.fn || ((lv,c) => val(m.th, m.f, lv, c));
