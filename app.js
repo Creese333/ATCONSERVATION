@@ -3745,6 +3745,7 @@ function qFilter(){ const f = $('.qfilt'); if (!f) return; if (f.value !== QFILT
   let grp = null, any = false; const fin = () => { if (grp) grp.hidden = !!t && !any; };
   [...nav.children].forEach(b => { if (b.classList.contains('qgrp')){ fin(); grp = b; any = false; return; }
     const q = Q.find(x => x.id === b.dataset.q), hay = (b.textContent + ' ' + (q ? (QGRP[q.id] || '') + ' ' + (q.use || '') : '')).toLowerCase();
+    if (b.id === 'askex'){ b.hidden = !!t || !ASKEXO; return; }   /* the Examples list keeps its own open or folded state */
     const ok = t ? t.split(/\s+/).every(w => hay.includes(w)) : !b.dataset.folded; b.hidden = !ok; if (ok) any = true; }); fin(); }
 ['input', 'keyup', 'search', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target.closest && e.target.closest('.qfilt'); if (!f) return; QFILT = f.value; QFT = Date.now(); qFilter(); }));
 document.addEventListener('click', e => { if (e.target.closest && (e.target.closest('.qpick [data-q]') || e.target.closest('.qpx'))){ QFILT = ''; QFT = 0; } }, true);
@@ -3794,6 +3795,7 @@ function side(){ const lv = dispLevel(), el = $('#side'), q = S.q;
   /* the question list slides up once when it opens; the panel is redrawn often (the map moving, data arriving), and
      replaying the slide on every redraw kept the list stuck near the bottom of a phone screen */
   const QPWAS = QPOPEN; QPOPEN = !!S.side.qs;
+  if (QPOPEN && !QPWAS) ASKEXO = false;   /* the Examples list starts folded each time the question list opens */
   let h = `<section class="qhead" style="--hue:${q.hue}"><div class="qcrumb">${S.m.find ? (S.m.find.qf ? 'Your own question' : 'Search') : 'Guiding question' + (QGRP[q.id] ? ' · ' + esc(QGRP[q.id]) : '')}</div><div class="qtitle"><h2>${S.m.find ? (S.m.find.qf ? 'Cells that match' : 'Search results') : esc(q.title)}</h2><button type="button" class="blktog qchange" data-blk="qs" aria-expanded="${!!S.side.qs}" aria-controls="qpick">All questions<i aria-hidden="true"></i></button></div>` +
     '<div class="qquick" id="qquick"></div>' + ANS.h + (typeof QTOUR !== 'undefined' && typeof TOURS !== 'undefined' && QTOUR[q.id] && !S.m.find && TOURS[QTOUR[q.id]] ? `<button type="button" class="qtour qtstart" data-tour="${QTOUR[q.id]}"><b>Take the ${esc(QTOUR[q.id])} tour</b> · ${TOURS[QTOUR[q.id]].steps.length} stops<span>Start</span></button>` : '') +
     `<div class="qpick${S.side.qs && QPWAS ? ' noanim' : ''}" id="qpick"${S.side.qs ? '' : ' hidden'}><div class="qph"><b>Choose a question</b><button type="button" class="blktog qpx" data-blk="qs" aria-label="Close the question list">×</button></div><input class="qfilt" type="search" placeholder="Filter questions…" aria-label="Filter questions" autocomplete="off"><p class="qstart"><b>Start here:</b> pick a question to see its answer on the map. Not sure where to begin? <button type="button" class="qhow" data-howto="1">Show me how</button> · or try the <button type="button" class="qtour qtlink" data-tour="grassland">grassland tour</button>.</p>` +
@@ -3989,13 +3991,12 @@ function askSummary(lv){ const e = S.m.find, qf = e.qf, L_ = D.levels[lv], rows 
   rows.slice(0, 400).forEach(c => { h += cellItem(lv, c, v0(c)); });
   return [bar, h + '</ol></div>' + (rows.length > 400 ? '<p class="statline">The first 400 are listed. Select all includes every one.</p>' : '')]; }
 
-/* Find cells: five example questions, each a set of filters. 'top' and 'low' are the two highest or lowest classes of
+/* Find cells: example questions, each a set of filters. 'top' and 'low' are the two highest or lowest classes of
    the map legend at the cell size on screen */
 var ASKEX = [
   ['Where are priority invasive plants reported near campsites?', [['inv.edrr', 'has'], ['feat.camp', 'has']]],
   ['Where could grassland restoration also open a vista?', [['rest.grass', 'top'], ['feat.vist', 'has']]],
-  ['Where do Birds of Conservation Concern live away from human noise?', [['bird.bcc', 'top'], ['snd.imp', 'low']]],
-  ['Where is recent canopy loss showing up with forest pest records?', [['fcond.lossrecent', 'top'], ['inv.pest', 'has']]],
+  ['Which forest restoration priorities are on NPS – APPA land?', [['rest.forest', 'top'], ['land.appa', 'has']]],
   ['Where is open habitat losing ground to invasive plants?', [['veg.open', 'top'], ['inv.pct', 'top']]]];
 var ASKEXO = false;
 function askEx(i){ const lv = 'hex', list = [];
