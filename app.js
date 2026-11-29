@@ -3034,7 +3034,19 @@ function qOpenAt(){ const q = S.q; if (!q) return;
     if (++QTRY < 40){ clearTimeout(QTT); QTT = setTimeout(qOpenAt, 150); }
     return; }
   try { map.fitBounds(at, {padding:[28, 28], maxZoom:12, animate:false}); QFIT = true; } catch (e){} }
-function redraw(){ qOpenAt(); draw(); strip(); writeHash(); }
+function redraw(){ qOpenAt(); draw(); strip(); try { featPts(); } catch (e){ /* the layers are set up further down; before then there is nothing to switch */ } writeHash(); }
+/* What's built and maintained: picking a measure that has its own point layer (Shelters, Campsites, Privies, Parking areas,
+   Bridges, Vistas) turns that layer on, so the points show over their cells. It goes off again when another measure or
+   question is picked, unless it was already on or the visitor switched it themselves. */
+const FEATPT = {shel:'shelters', camp:'campsites', priv:'privies', park:'parking', brid:'bridges', vist:'vistas'};
+let featAuto = null;
+function featPts(){ const want = S.q && S.q.id === 'feat' && !S.m.find ? FEATPT[S.m.id] || null : null;
+  if (want === (featAuto && featAuto.id)) return;
+  const set = (l, on) => { liveToggle(l, on); const cb = document.querySelector('#layerspanel [data-live="' + l.id + '"]'); if (cb) cb.checked = on; };
+  if (featAuto && featAuto.on) set(featAuto, false);
+  featAuto = null;
+  const l = want && LIVE.find(x => x.id === want);
+  if (l && !l.on){ set(l, true); featAuto = l; } }
 /* ---------- soils and wetlands extent ----------
    "A.T. corridor": the grid cells along the trail that every layer uses. "HUC10 watershed": every grid cell in the HUC10 shell,
    for soils and wetlands only. Those cells are in soils_wetlands_huc10.json beside this page and load the first time they are asked for.
@@ -3523,7 +3535,7 @@ function layersUI(){ const n = LIVE.filter(l => l.on).length; $('#layerstog span
 $('#layerspanel').innerHTML = `<label><input type="checkbox" id="stlines"${stOn ? ' checked' : ''}><i class="ln" style="background:#C4A57C;justify-self:center"></i><span>State lines</span><span class="st"></span></label>` + LIVE.map(l => `<label><input type="checkbox" data-live="${l.id}">${l.type === 'pt' ? glyphHTML(l, 18) : `<i class="${l.type === 'poly' ? 'sq' : 'ln'}" style="background:${l.color};justify-self:center"></i>`}<span>${l.name}</span><span class="st" data-st="${l.id}"></span></label>` +
   (l.id === 'mland' ? `<div class="lk" id="mlkey" hidden>${[['Meadow/Field','Meadow or field'],['Agricultural Crop/Pasture','Farm field or pasture'],['Bald','Bald']].map(k => `<div><i style="background:${MLCOL[k[0]]}"></i><span>${k[1]}</span></div>`).join('')}</div>` : '') + (l.id === 'lands' ? `<div class="lk" id="landkey" hidden>${LANDKEY.map(k => `<div><i style="background:${k[2]}"></i><span>${k[1]}</span></div>`).join('')}</div>` : '')).join('') +
   '<p>State lines: APPA AT_States layer. Maintained landscapes: A.T. facilities inventory. The other layers load live from the National Park Service and Appalachian Trail Conservancy map services.</p>';
-$('#layerspanel').addEventListener('change', e => { const l = LIVE.find(x => x.id === e.target.dataset.live); if (l) liveToggle(l, e.target.checked); });
+$('#layerspanel').addEventListener('change', e => { const l = LIVE.find(x => x.id === e.target.dataset.live); if (l){ if (l === featAuto) featAuto = null; liveToggle(l, e.target.checked); } });
 $('#layerstog').onclick = () => { const p = $('#layerspanel'); p.hidden = !p.hidden; $('#layerstog').setAttribute('aria-expanded', !p.hidden); if (!p.hidden) closeTools(); };
 /* one drop-down open at a time on phones: opening Layers or Cells closes the Map tools options */
 function closeTools(){ if (!document.body.classList.contains('ctlopen')) return; document.body.classList.remove('ctlopen'); const cb = $('#ctlbtn'); if (cb) cb.setAttribute('aria-expanded', 'false'); }
