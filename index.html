@@ -1096,6 +1096,36 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
   .maplibregl-ctrl-group.zoomctl button.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-group.zoomctl button.maplibregl-ctrl-zoom-out{width:40px;height:40px;line-height:38px;font-size:23px;background:var(--panel);
     border:1px solid var(--line) !important;border-radius:6px !important;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 }
+
+/* Ask your own question */
+#askbtn i{width:12px;height:11px;flex:none;background:#C2CEDB;clip-path:polygon(0 0,100% 0,62% 48%,62% 100%,38% 86%,38% 48%)}
+#ask{max-width:720px}
+#ask .asklead{color:var(--muted);font-size:15px}
+#askmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+#askmode span{font-size:14px;color:var(--muted);margin-right:4px}
+#askmode button,#askadd,.askfoot button,.askdel{border:1px solid #4A6182;background:none;color:#E3EAF2;border-radius:4px;padding:5px 11px;font-size:14px}
+#askmode button[aria-pressed=true]{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
+.askrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.askrow .askn{font-size:13px;color:#3DD6F5;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.askrow select,.askrow input{background:#0F2238;color:#E3EAF2;border:1px solid #4A6182;border-radius:4px;padding:6px 8px;font:inherit;font-size:14.5px;min-width:0}
+.askrow select[data-askm]{grid-column:2 / 4}
+.askrow select[data-askop]{grid-column:2}
+.askrow [data-askv]{grid-column:3;width:9em}
+.askrow select[data-askv]{width:auto;max-width:100%;grid-column:2 / 4}
+.askrow .askrng{grid-column:2 / 4;font-size:12.5px;color:var(--muted)}
+.askrow .askdel{grid-column:2;justify-self:start;font-size:13px;padding:3px 9px;color:var(--muted)}
+#askadd{margin:6px 0 4px}
+.askfine{font-size:12.5px;color:var(--muted);margin-top:8px}
+#askmsg{color:#FFB4A8;font-size:14px;min-height:1em;margin:4px 0}
+.askfoot{display:flex;justify-content:flex-end;gap:8px}
+#askgo{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
+.askbar{border-color:#1F6B7A;border-left-color:#3DD6F5;background:#152B33}
+.askbar ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.askbar .askbtns{display:flex;flex-direction:column;gap:6px}
+.qs .askq{border:1px dashed #3DD6F5 !important;margin-top:8px}
+.qs .askq span{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+body.stackui #ask{width:calc(100vw - 16px);max-width:none;margin:auto}
+body.stackui #ask .dlg{padding:14px 14px 16px;max-height:88dvh}
 </style>
 </head>
 <body>
@@ -1130,6 +1160,7 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
         <div id="toolsbody" role="group" aria-label="Map tools">
           <button id="cellsbtn" type="button" aria-pressed="true" title="Turn the colored cells on or off to see the basemap"><i aria-hidden="true"></i><span>Cells on</span></button>
           <button id="boxbtn" type="button" aria-pressed="false" title="Draw a box on the map to select every cell inside it"><i aria-hidden="true"></i><span>Select area</span></button><button id="pickbtn" type="button" aria-pressed="false" title="Tap cells to add or remove them from the selection (on a computer, Shift-click works any time)"><i aria-hidden="true"></i><span>Pick cells</span></button>
+          <button id="askbtn" type="button" title="Find the cells that meet conditions you set"><i aria-hidden="true"></i><span>Ask a question</span></button>
           <button id="clearbtn" type="button" hidden>Clear selection</button>
         </div>
       </div>
@@ -1157,6 +1188,18 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
   <svg id="stripsvg" role="img" aria-label="Chart of the selected measure along the trail from Georgia to Maine"></svg>
 </section>
 
+<dialog id="ask" aria-labelledby="askh">
+  <div class="dlg">
+    <h2 id="askh">Ask your own question</h2>
+    <p class="asklead">Find the cells that meet conditions you set, across any of the guiding questions. For example: at least one shelter, a trail vulnerability score of at least 70, and wetlands present.</p>
+    <div id="askmode" role="group" aria-label="Combine conditions"><span>Cells must meet</span><button type="button" data-mode="all" aria-pressed="true">All conditions</button><button type="button" data-mode="any" aria-pressed="false">Any condition</button></div>
+    <div id="askconds"></div>
+    <button type="button" id="askadd">+ Add a condition</button>
+    <p class="askfine">Counts, scores and shares are read at the cell size on the map. Flowering, fireflies, forest pests by species, migration and historic resources depend on other picks, so they are not listed.</p>
+    <p id="askmsg" role="alert"></p>
+    <div class="askfoot"><button type="button" id="askcancel">Cancel</button><button type="button" id="askgo">Show matching cells</button></div>
+  </div>
+</dialog>
 <dialog id="about">
   <div class="dlg">
     <h2>About this data</h2>
