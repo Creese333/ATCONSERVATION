@@ -3797,7 +3797,9 @@ function side(){ const lv = dispLevel(), el = $('#side'), q = S.q;
   let h = `<section class="qhead" style="--hue:${q.hue}"><div class="qcrumb">${S.m.find ? (S.m.find.qf ? 'Your own question' : 'Search') : 'Guiding question' + (QGRP[q.id] ? ' · ' + esc(QGRP[q.id]) : '')}</div><div class="qtitle"><h2>${S.m.find ? (S.m.find.qf ? 'Cells that match' : 'Search results') : esc(q.title)}</h2><button type="button" class="blktog qchange" data-blk="qs" aria-expanded="${!!S.side.qs}" aria-controls="qpick">All questions<i aria-hidden="true"></i></button></div>` +
     '<div class="qquick" id="qquick"></div>' + ANS.h + (typeof QTOUR !== 'undefined' && typeof TOURS !== 'undefined' && QTOUR[q.id] && !S.m.find && TOURS[QTOUR[q.id]] ? `<button type="button" class="qtour qtstart" data-tour="${QTOUR[q.id]}"><b>Take the ${esc(QTOUR[q.id])} tour</b> · ${TOURS[QTOUR[q.id]].steps.length} stops<span>Start</span></button>` : '') +
     `<div class="qpick${S.side.qs && QPWAS ? ' noanim' : ''}" id="qpick"${S.side.qs ? '' : ' hidden'}><div class="qph"><b>Choose a question</b><button type="button" class="blktog qpx" data-blk="qs" aria-label="Close the question list">×</button></div><input class="qfilt" type="search" placeholder="Filter questions…" aria-label="Filter questions" autocomplete="off"><p class="qstart"><b>Start here:</b> pick a question to see its answer on the map. Not sure where to begin? <button type="button" class="qhow" data-howto="1">Show me how</button> · or try the <button type="button" class="qtour qtlink" data-tour="grassland">grassland tour</button>.</p>` +
-    `<nav class="qs" aria-label="Guiding questions"><div class="qgrp qgask">Your question</div><button type="button" class="askq" data-askedit="1" style="--hue:#3DD6F5" aria-current="${!!(S.m.find && S.m.find.qf)}">Find cells<span>Filter the cells by what ACT measures</span></button>` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + '</nav></div></section>' +
+    `<nav class="qs" aria-label="Guiding questions"><div class="qgrp qgask">Your question</div><div class="askrow"><button type="button" class="askq" data-askedit="1" style="--hue:#3DD6F5" aria-current="${!!(S.m.find && S.m.find.qf)}">Find cells<span>Filter the cells by what ACT measures</span></button>` +
+    `<button type="button" class="aski" data-askex="1" aria-expanded="${ASKEXO}" aria-controls="askex" title="Example questions"><b aria-hidden="true">i</b><span>Examples</span></button></div>` +
+    `<div id="askex" class="askex"${ASKEXO ? '' : ' hidden'}><p>Questions you could ask. Tap one to see its cells; change any filter after.</p><ol>${ASKEX.map((x, i) => `<li><button type="button" data-askexi="${i}">${esc(x[0])}</button></li>`).join('')}</ol></div>` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + '</nav></div></section>' +
     '<nav class="ptabs" aria-label="Open in the panel">' + [['show', 'Measures'], ['res', 'Results'], ['charts', 'Charts'], ['prof', 'Profile'], ['about', 'About'], ['cell', 'Cell']].map(([k, t]) => `<button type="button" data-ptab="${k}" aria-pressed="${PTAB === k}">${t}</button>`).join('') + '</nav>';
   if (S.m.find){ const fs = findSummary(lv); el.innerHTML = h + `<div class="qbody">${fs[0]}${blk('results', 'Results', fs[1], 'res')}</div>`; stackSync(); return; }   /* stackSync places the question list on a phone */
   const extBlk = q.id === 'hist' && !S.m.find ? `<section class="blk extblk">${histAdmBlock().replace('<span>Extent</span>', '<h2>Extent</h2>')}${histBlock()}</section>` : !EXTQ.includes(q.id) ? '' : `<section class="blk extblk"><div class="extsw" role="group" aria-label="Extent"><h2>Extent</h2><button type="button" data-ext="corr" aria-pressed="${S.ext === 'corr'}">A.T. corridor</button><button type="button" data-ext="huc" aria-pressed="${S.ext === 'huc'}"${EXTNO.includes(q.id) ? ' disabled class="extna" title="The trail is measured along the trail itself, so the HUC10 watershed extent does not apply"' : S.extMsg && !EXT.huc && !/could not/.test(S.extMsg) ? ' disabled' : ''}>HUC10 watershed</button></div>` +
@@ -3866,6 +3868,8 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('button')
     if (S.ext !== want) setExt(want); else redraw(); LIVE.forEach(l => { if (l.local && l.on) liveLoad(l); }); return; }
   if (b.dataset.blk){ S.side[b.dataset.blk] = !S.side[b.dataset.blk]; store.set('side2', S.side); side(); return; }
   if (b.dataset.qg){ const g = b.dataset.qg; if (QGOFF.has(g)) QGOFF.delete(g); else QGOFF.add(g); store.set('qgroups', [...QGOFF]); side(); return; }
+  if (b.dataset.askex){ ASKEXO = !ASKEXO; b.setAttribute('aria-expanded', ASKEXO); const x = $('#askex'); if (x) x.hidden = !ASKEXO; return; }
+  if (b.dataset.askexi){ askEx(+b.dataset.askexi); return; }
   if (b.dataset.askedit){ if (S.m.find && S.m.find.qf){ const a = document.querySelector('.fcbar [data-fadd]'); fcPick(a || b); } else fcPick(b); return; }
   if (b.dataset.selall && S.m.find){ const lv = dispLevel(), e = S.m.find, L_ = D.levels[lv], cells = []; for (let c = 0; c < L_.id.length; c++) if (inSec(lv, c) && e.cells[lv].has(c)) cells.push(c);
     if (cells.length) selectMany(lv, cells, null, e.common || e.sci); return; }
@@ -3929,6 +3933,8 @@ const askable = () => { const out = []; Q.filter(q => qVis(q) && !ASKNO.has(q.id
 const askKey = m => m.q.id + '.' + m.id;
 /* names that make sense away from their question (in the filters, chips and sentences) */
 const ASKNAME = {'rest.grass':'Grassland restoration score', 'rest.forest':'Forest restoration score', 'tvul.score':'Trail vulnerability score', 'soil.vuln':'Soil trail vulnerability index'};
+/* how 'has any' reads for measures whose noun does not make a good chip */
+var ASKHAS = {'inv.edrr':'Priority invasives reported', 'wet.sens':'Possibly sensitive wetlands', 'land.appa':'On NPS – APPA land', 'wet.acres':'Has wetlands'};
 const askLab = m => ASKNAME[askKey(m)] || m.label;
 const askM = k => { const [qi, mi] = k.split('.'), q = Q.find(x => x.id === qi); return q && q.m.find(x => x.id === mi); };
 const ASKOPS = {ge:'is at least', le:'is at most', has:'has any', none:'has none', is:'is', rng:'from', cls:'in class'};
@@ -3953,6 +3959,7 @@ function askCells(e){ const qf = e.qf, hex = new Set(), n = D.levels.hex.id.leng
   const cog = up('hex', hex); e.cells = {hex, cog, wheel:up('cog', cog)}; }
 function askText(k){ const m = askM(k.k); if (!m) return '';
   const nm = askLab(m), u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '';
+  if (k.op === 'has' && ASKHAS[k.k]) return ASKHAS[k.k];
   if (k.op === 'has') return m.kind === 'cat' ? `${nm} has data` : m.noun ? `Has ${/^[aeiou]/i.test(m.noun[0]) ? 'an' : 'a'} ${m.noun[0]}` : `${nm}: has any`;
   if (k.op === 'none') return m.kind === 'cat' ? `${nm} has no data` : `${nm}: none`;
   const d = m.int ? 0 : (m.d == null ? 1 : m.d);
@@ -3982,6 +3989,21 @@ function askSummary(lv){ const e = S.m.find, qf = e.qf, L_ = D.levels[lv], rows 
   rows.slice(0, 400).forEach(c => { h += cellItem(lv, c, v0(c)); });
   return [bar, h + '</ol></div>' + (rows.length > 400 ? '<p class="statline">The first 400 are listed. Select all includes every one.</p>' : '')]; }
 
+/* Find cells: five example questions, each a set of filters. 'top' and 'low' are the two highest or lowest classes of
+   the map legend at the cell size on screen */
+var ASKEX = [
+  ['Which shelters sit on trail most at risk of erosion?', [['feat.shel', 'has'], ['tvul.score', 'top']]],
+  ['Where could grassland restoration also open a vista?', [['rest.grass', 'top'], ['feat.vist', 'has']]],
+  ['Where are priority invasive plants reported near campsites?', [['inv.edrr', 'has'], ['feat.camp', 'has']]],
+  ['Where do Birds of Conservation Concern live away from human noise?', [['bird.bcc', 'top'], ['snd.imp', 'low']]],
+  ['Which possibly sensitive wetlands lie on NPS – APPA land?', [['wet.sens', 'has'], ['land.appa', 'has']]]];
+var ASKEXO = false;
+function askEx(i){ const lv = dispLevel(), list = [];
+  ASKEX[i][1].forEach(([k, how]) => { const m = askM(k); if (!m) return;
+    if (how === 'has') list.push({k, op:'has', v:null});
+    else { const n = fcClasses(m, lv).length; if (!n) return; list.push({k, op:'cls', v:how === 'top' ? (n > 1 ? [n - 2, n - 1] : [0]) : (n > 1 ? [0, 1] : [0]), lv}); } });
+  if (!list.length) return;
+  S.side.qs = false; store.set('side2', S.side); fcSet(list); }
 const fpLow = s => /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /* ---------- Find cells: the filter bar ----------
    Works like the filter bar of a database tool: "+ Add filter" lists what can be filtered (a short suggested list, a

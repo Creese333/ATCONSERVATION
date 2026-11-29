@@ -1143,7 +1143,23 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
 .fcft button{border:1px solid #4A6182;background:none;color:var(--ink);border-radius:6px;padding:6px 12px;font:inherit;font-size:14px;margin-left:6px;cursor:pointer}
 .fcft .fcdone{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:700}
 .qs .qgask{margin:2px 0 2px;padding:3px 8px;font-size:14.5px;font-weight:600;color:#93A8C0;letter-spacing:.01em}
-.qs .askq{border:1px dashed #3DD6F5 !important;margin:2px 0 6px}
+.askrow{position:relative;margin:2px 0 6px}
+.qs .askq{border:1px dashed #3DD6F5 !important;margin:0;padding-right:118px !important;width:100%}
+.qs .askq{flex-wrap:wrap;column-gap:10px}.qs .askq span{flex-basis:100%;margin-left:0}
+@media (min-width:861px){.qs .askq span{flex-basis:auto}}
+.qs .aski{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;width:auto;margin:0;padding:4px 9px 4px 4px !important;border:0 !important;border-radius:999px !important;background:#BDEFFA !important;color:#0E1A2A !important;font-size:11.5px;font-weight:600;line-height:1;box-shadow:none !important;cursor:pointer}
+.qs .aski::before{content:none !important}
+.qs .aski b{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#0E1A2A;color:#BDEFFA;font:700 11px/1 Georgia,serif;font-style:italic}
+.qs .aski:hover{background:#fff !important}.qs .aski:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.qs .aski[aria-expanded=true]{background:#3DD6F5 !important}
+.askex{margin:0 0 10px;padding:8px 10px 6px;border:1px solid #2A4A5E;border-left:3px solid #3DD6F5;border-radius:4px;background:#132A33}
+.askex[hidden]{display:none}
+.askex p{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.askex ol{margin:0;padding-left:20px}
+.askex li{margin:2px 0;font-size:14px;color:#9FE9F8}
+.qs .askex button{display:block;width:100%;border:0 !important;background:none !important;box-shadow:none !important;padding:3px 0 !important;margin:0;color:#E3F7FC;font-size:14px;text-align:left;text-decoration:underline;text-decoration-color:#3DD6F599;text-underline-offset:3px;cursor:pointer}
+.qs .askex button::before{content:none !important}
+.qs .askex button:hover{color:#fff;text-decoration-color:#3DD6F5}
 .qs .askq span{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
 </style>
 </head>
