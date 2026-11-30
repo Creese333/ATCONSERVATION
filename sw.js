@@ -34,7 +34,7 @@
    atc-v24: the same, with Casey's new views for three 3D tour stops.
    atc-v25: the same, with Shelters opening the facilities question.
    atc-v26: the same, with the search description and link preview. */
-const VER = 'atc-v88';
+const VER = 'atc-v90';
 const OFF = 'atoffline-1';          /* filled by Save for offline; never cleared here */
 const LIVE = 'atlive-1';            /* last copy of the trail line, mile points and point layers (shelters, campsites...) */
 const DATA = 'https://grid.trailassessment.org';   /* the data site: /data/ and /images/birds/ */
@@ -46,7 +46,9 @@ const SVCHOST = 'services1.arcgis.com';
 const WATCH = u => (u.origin === self.location.origin && /\/(app|atmap|inat)\.js$/.test(u.pathname)) || (u.origin === DATA && u.pathname === '/data/grid.json');
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  /* fetched past the browser's own cache: otherwise a fresh index.html can be stored beside an app.js the browser kept from
+     a few minutes before, and the page's buttons and its code disagree */
+  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

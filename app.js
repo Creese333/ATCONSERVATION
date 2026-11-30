@@ -4249,9 +4249,12 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
     jobs.push(fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), {mode:'cors', credentials:'omit', referrer:location.href}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
   await Promise.all(jobs);
   /* tone: grays, a warm brown (sepia) or the basemap's own colours */
+  /* shaded relief: its shadows deepened (the picture laid over itself, multiplied) so the tones and the page wash do not flatten it */
+  if (MM.base === 'relief'){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = .75; g.drawImage(cv, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  const wash = MM.base === 'relief' ? .25 : .55;
   if (MM.fade !== 'full'){ g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
     if (MM.fade === 'brown'){ g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(150,112,66,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = MM.fade === 'brown' ? 'rgba(244,236,222,.5)' : 'rgba(243,241,236,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = MM.fade === 'brown' ? `rgba(244,236,222,${wash * .9})` : `rgba(243,241,236,${wash})`; g.fillRect(0, 0, cv.width, cv.height); }
   let u = ''; try { u = cv.toDataURL('image/jpeg', .84); } catch (x){ u = ''; }
   MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:cv.width, h:cv.height}; }
 function mmReliefSoon(){ clearTimeout(MMRT); MMRT = setTimeout(() => mmRelief().then(mmDraw), 350); if (MM.lay.has('sidetrails') || MM.lay.has('lands')) mmLayersSoon(); }
@@ -4299,7 +4302,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     <filter id="mmsoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${6 * k}"/></filter>
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
-  const R = MM.relief; if (MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity=".9"/>`; }
+  const R = MM.relief; if (MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' ? 1 : .9}"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
   if (on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
   if (on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
@@ -4407,7 +4410,9 @@ async function mmOpen(){ closeTools(); MM.data = mmGather();
   $('#mmkick').value = MM.text.kick; $('#mmttl').value = MM.text.ttl; $('#mmsub').value = MM.text.sub;
   MM.view = {z:1, dx:0, dy:0}; $('#mmwhat').textContent = `${d.title} · ${d.vis.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`;
   if (!document.getElementById('mmfontlink')){ const l = document.createElement('link'); l.id = 'mmfontlink'; l.rel = 'stylesheet'; l.href = MMFONTCSS; document.head.appendChild(l); }
-  placesLoad(); mmExtSync(); document.querySelectorAll('[data-mml]').forEach(b => b.setAttribute('aria-pressed', MM.lay.has(b.dataset.mml))); mmLayersLoad().then(mmDraw); document.body.classList.add('mmon'); $('#mm').hidden = false; mmDraw(); setTimeout(() => $('#mmback').focus(), 30);
+  placesLoad(); mmExtSync();
+  /* the buttons always show what the page will draw */
+  [['mmbase', MM.base], ['mmfade', MM.fade], ['mmr', MM.ramp], ['mmt', MM.t]].forEach(([k, v]) => document.querySelectorAll(`[data-${k}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v))); document.querySelectorAll('[data-mml]').forEach(b => b.setAttribute('aria-pressed', MM.lay.has(b.dataset.mml))); mmLayersLoad().then(mmDraw); document.body.classList.add('mmon'); $('#mm').hidden = false; mmDraw(); setTimeout(() => $('#mmback').focus(), 30);
   mmRelief().then(mmDraw); const w = setInterval(() => { if (PLACES && PLACES.st === 'done'){ clearInterval(w); mmDraw(); } }, 500); setTimeout(() => clearInterval(w), 15000);
   document.fonts && document.fonts.ready.then(mmDraw); }
 const mmExtOK = () => !S.m.find && S.q && EXTQ.includes(S.q.id) && !EXTNO.includes(S.q.id);
