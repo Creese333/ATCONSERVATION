@@ -4306,8 +4306,11 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* the words sit on a soft paper panel so they read over any basemap */
   const px0 = mmWide() ? W * .775 : W * .045, pw0 = mmWide() ? W * .225 : W * .37, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .5 : .3; h += '@@PANEL@@';
   /* title block and legend */
-  const tx = mmWide() ? W * .79 : W * .07, ty = mmWide() ? H * .1 : H * .065;
-  h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${(Math.max(8, Math.min(13, (mmWide() ? W * .975 - tx : W * .42 - tx) / k / (String(v.kick).length * .5))) * k).toFixed(1)}" fill="#3F3C37">${esc(v.kick)}</text>`;
+  const tx = mmWide() ? W * .79 : W * .07; let ty = mmWide() ? H * .1 : H * .065;
+  /* the top line, larger, wrapping onto a second line where the column is narrow */
+  { const kr = (mmWide() ? W * .975 - tx : W * .42 - tx), fit = f => mmWrap(v.kick, Math.max(10, Math.floor(kr / (f * k * .5))));
+    let kf = 16; while (kf > 12 && fit(kf).length > 2) kf--; const kl = fit(kf);   /* as large as it can be on at most two lines */
+    kl.forEach((ln, i) => { h += `<text x="${tx}" y="${ty + i * (kf + 2) * k}" font-family="Jost" font-weight="500" font-size="${kf * k}" fill="#3F3C37">${esc(ln)}</text>`; }); ty += (kl.length - 1) * (kf + 2) * k + 3 * k; }
   const room = (mmWide() ? W * .975 - tx : W * .42 - tx), nT = Math.max(10, Math.floor(room / (15 * k))), nS = Math.max(20, Math.floor(room / (5.6 * k))), nL = Math.max(30, Math.floor(room / (3.6 * k)));
   const tf = Math.min(1, room / (Math.max(...String(v.ttl).split(/\s+/).map(w => w.length)) * .6 * 28 * k));   /* smaller if a word would not fit */
   mmWrap(v.ttl, Math.max(nT, Math.floor(nT / tf))).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k * tf}" font-family="Jost" font-weight="700" font-size="${28 * k * tf}" fill="#2B2925">${esc(ln)}</text>`; });
