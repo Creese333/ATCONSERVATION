@@ -1000,8 +1000,10 @@ body.stackui #toolstog{display:none !important}
 body.stackui.ctlopen #toolsbody{display:flex !important;border-left:0;margin-left:0;padding-left:0}
 body.touring:not(.tourctl) #lvbar{display:none !important}
 #base.bsdock{position:static !important}
-body.stackui.ctlopen #tools{flex-wrap:nowrap}
-body.stackui.ctlopen #toolsbody{flex-wrap:nowrap}
+/* phones: the tools wrap onto a second line rather than run off the screen */
+body.stackui.ctlopen #tools{flex-wrap:nowrap;height:auto !important;padding-top:4px;padding-bottom:4px}
+body.stackui.ctlopen #toolsbody{flex-wrap:wrap;row-gap:2px}
+body.stackui.ctlopen #toolsbody button{min-height:32px}
 #base.bsdock{min-height:35px !important}
 body.stackui #base.bsdock{min-height:34px !important}
 body.stackui #base.bsdock span{display:none !important}
