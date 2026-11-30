@@ -4340,7 +4340,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
       const lo2 = L(1, 2) * m, sh = L(0, 1) * m, ed = lo2 >= sh ? [box[1], box[2]] : [box[0], box[1]]; let ang = Math.atan2(ed[1][1] - ed[0][1], ed[1][0] - ed[0][0]) * 180 / Math.PI;
       while (ang > 90) ang -= 180; while (ang < -90) ang += 180; const fs = Math.min(7.5 * k, Math.min(lo2, sh) * .3);
       if (Math.max(lo2, sh) > 46 * k && fs > 3.5 * k) h += `<text transform="translate(${pt(c0)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-family="Jost" font-weight="600" font-size="${fs.toFixed(1)}" fill="#fff"><tspan x="0" dy="${(-.1 * fs).toFixed(1)}">Area</tspan><tspan x="0" dy="${(1 * fs).toFixed(1)}">shown</tspan></text>`; }
-    h += `<text x="${lx + lw}" y="${lyy + lh + 10 * k}" text-anchor="end" font-family="Jost" font-weight="600" font-size="${8 * k}" fill="#7A776F">${whole ? 'The whole A.T.' : 'Appalachian Trail states'}</text>`;
+    h += `<text x="${lx + lw}" y="${lyy + lh + 10 * k}" text-anchor="end" font-family="Jost" font-weight="600" font-size="${8 * k}" fill="#7A776F">${whole ? 'The whole A.T.' : 'Appalachian Trail States'}</text>`;
     const [s1] = IP(-78, 40), [s2] = IP(-78 + 200 / (69.17 * Math.cos(40 * Math.PI / 180)), 40), sl2 = s2 - s1, sy2 = lyy + lh + 20 * k;
     h += `<path d="M${lx},${sy2}h${sl2}M${lx},${sy2 - 3 * k}v${3 * k}M${lx + sl2},${sy2 - 3 * k}v${3 * k}" stroke="#7A776F" stroke-width="${.7 * k}" fill="none"/><text x="${lx}" y="${sy2 + 9 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#7A776F">200 miles</text>`;
     ly = Math.max(ly, sy2 + 9 * k); }
