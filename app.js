@@ -4391,7 +4391,7 @@ const DOCTITLE = document.title;
     else if (b.dataset.mnd){ MM.notes.splice(+b.dataset.mnd, 1); mmDraw(); }
     else if (b.id === 'mmaddn'){ MM.placing = !MM.placing; b.setAttribute('aria-pressed', MM.placing); b.textContent = MM.placing ? 'Now tap the map where it points' : '+ Add a note'; mmDraw(); }
     else if (b.id === 'mmjpg') mmJPG(); else if (b.id === 'mmpdf') mmPDF(); });
-  $('#mmop').addEventListener('input', e => { MM.op = +e.target.value / 100; $('#mmopv').textContent = e.target.value + '%'; mmDraw(); });
+  $('#mmop').addEventListener('input', e => { MM.op = 1 - +e.target.value / 100; $('#mmopv').textContent = e.target.value + '%'; mmDraw(); });
   ['mmkick', 'mmttl', 'mmsub'].forEach(id => $('#' + id).addEventListener('input', e => { MM.text[{mmkick:'kick', mmttl:'ttl', mmsub:'sub'}[id]] = e.target.value; mmDraw(); }));
   $('#mmnotes').addEventListener('input', e => { const i = e.target.dataset.mnt; if (i == null) return; MM.notes[+i].text = e.target.value; const pos = e.target.selectionStart; mmDraw(); const el = document.querySelector(`[data-mnt="${i}"]`); el.focus(); el.setSelectionRange(pos, pos); });
   const pt = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
