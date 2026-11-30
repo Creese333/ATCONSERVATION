@@ -1132,7 +1132,12 @@ body.mmon{overflow:hidden}
 .mmadd[aria-pressed=true]{border-color:#3DD6F5;color:#3DD6F5}
 .mmexp{display:flex;gap:8px;margin-bottom:8px}.mmexp button{flex:1;border:0;border-radius:6px;padding:10px;font:inherit;font-weight:700;cursor:pointer;background:#3DD6F5;color:#0B1B2E}
 .mmexp #mmpdf{background:none;border:1px solid #3DD6F5;color:#3DD6F5}
-.mmbase{grid-template-columns:repeat(3,1fr)}.mmbase button{padding:7px 4px}
+.mmbase{grid-template-columns:repeat(3,1fr)}.mm2{grid-template-columns:1fr 1fr}
+.mmsub{margin-top:10px !important}
+.mmlay{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.mmlay button{border:1px solid #3B5374;background:#1F3450;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.mmlay button[aria-pressed=true]{background:#3DD6F5;border-color:#3DD6F5;color:#0B1B2E;font-weight:600}
+.mmseg button:disabled{opacity:.45;cursor:not-allowed}.mmbase button{padding:7px 4px}
 .mmop{display:flex;justify-content:space-between;margin:12px 0 4px !important}.mmop b{color:var(--ink);font-weight:600}
 #mmop{width:100%;accent-color:#3DD6F5}
 .mmzoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -1293,7 +1298,14 @@ body.mmon{overflow:hidden}
       <div class="mmg"><h3>Basemap</h3><div class="mmseg mmbase">
         <button type="button" data-mmbase="relief" aria-pressed="true">Shaded relief</button><button type="button" data-mmbase="topo" aria-pressed="false">USGS topo</button><button type="button" data-mmbase="img" aria-pressed="false">Imagery</button>
         <button type="button" data-mmbase="osm" aria-pressed="false">OpenStreetMap</button><button type="button" data-mmbase="none" aria-pressed="false">None</button></div>
-        <button type="button" class="mmtg" role="switch" data-mmfade="1" aria-checked="true">Faded, in grays<i></i></button></div>
+        <h3 class="mmsub">Tone</h3><div class="mmseg"><button type="button" data-mmfade="gray" aria-pressed="true">Gray</button><button type="button" data-mmfade="brown" aria-pressed="false">Brown</button><button type="button" data-mmfade="full" aria-pressed="false">Full colour</button></div></div>
+      <div class="mmg"><h3>Cells</h3><div class="mmseg mm2"><button type="button" data-mmext="corr" aria-pressed="true">A.T. corridor</button><button type="button" data-mmext="huc" aria-pressed="false">HUC10 watersheds</button></div>
+        <p class="mmfine">HUC10 adds the watersheds around the trail, for the questions that have them. It changes ACT's map too.</p></div>
+      <div class="mmg"><h3>Map layers</h3><div class="mmlay">
+        <button type="button" data-mml="shelters" aria-pressed="false">Shelters</button><button type="button" data-mml="campsites" aria-pressed="false">Campsites</button><button type="button" data-mml="parking" aria-pressed="false">Parking</button>
+        <button type="button" data-mml="privies" aria-pressed="false">Privies</button><button type="button" data-mml="bridges" aria-pressed="false">Bridges</button><button type="button" data-mml="vistas" aria-pressed="false">Vistas</button>
+        <button type="button" data-mml="sidetrails" aria-pressed="false">Side trails</button><button type="button" data-mml="lands" aria-pressed="false">Administrative areas</button><button type="button" data-mml="mland" aria-pressed="false">Maintained landscapes</button></div>
+        <p class="mmfine">Side trails and administrative areas show once the page is zoomed in to part of the trail.</p></div>
       <div class="mmg"><h3>Colours</h3><div class="mmsw">
         <button type="button" data-mmr="sage" aria-pressed="true" aria-label="Sage greens"><span style="background:#E6E8D6"></span><span style="background:#C2C9AA"></span><span style="background:#8E9A73"></span><span style="background:#55623C"></span><span style="background:#1E2717"></span></button>
         <button type="button" data-mmr="brown" aria-pressed="false" aria-label="Browns"><span style="background:#F2E7D3"></span><span style="background:#DEC095"></span><span style="background:#BA8B55"></span><span style="background:#7E5428"></span><span style="background:#3B240E"></span></button>
