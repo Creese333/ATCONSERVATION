@@ -4127,7 +4127,7 @@ const mmWide = () => !!MMT[MM.t].wide;
 const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery', 16], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
-const MM = {t:'p', ramp:'sage', turn:true, base:'relief', fade:'gray', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
+const MM = {t:'p', ramp:'sage', turn:true, base:'relief', fade:'gray', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{cells:true, num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
 const mmZ = 0;
 const mmMerc = (lon, lat, z) => { const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * n, (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
 const mmLon = (x, z) => x / (256 * 2 ** z) * 360 - 180, mmLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(.5 * (Math.exp(n) - Math.exp(-n))); };
@@ -4264,17 +4264,17 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const dark = i => { const h = cols[i] || '#888', r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return .299 * r + .587 * g + .114 * b < 140; };
   const v = MM.text, fnt = MM.fonts && forExport ? `<style>${MM.fonts}</style>` : '';
   let h = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" id="mmsvg">${fnt}<defs><filter id="mmblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(5 * k / G.s).toFixed(3)}"/></filter>
-    <linearGradient id="mmfl"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".9"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
-    <linearGradient id="mmfr" x1="1" x2="0"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".9"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
-    <linearGradient id="mmft" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".9"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
-    <linearGradient id="mmfb" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".9"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
-    <filter id="mmsoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${10 * k}"/></filter>
+    <linearGradient id="mmfl"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".6"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mmfr" x1="1" x2="0"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".6"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mmft" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".6"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mmfb" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#F3F1EC" stop-opacity=".6"/><stop offset="1" stop-color="#F3F1EC" stop-opacity="0"/></linearGradient>
+    <filter id="mmsoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${6 * k}"/></filter>
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
   const R = MM.relief; if (MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity=".9"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
-  if (on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
-  h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
+  if (on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
+  if (on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
   if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter(p => p[1] >= G.vb[0] - .3 && p[1] <= G.vb[1] + .3 && p[0] >= G.vb[2] - .3 && p[0] <= G.vb[3] + .3); if (c.length > 1) h += `<path d="M${c.map(p => F(p[0], p[1])).join('L')}" fill="none" stroke="#9C9486" stroke-width="${(.9 * k / G.s).toFixed(3)}" stroke-dasharray="${(5 * k / G.s).toFixed(3)} ${(3 * k / G.s).toFixed(3)}" opacity=".8"/>`; });
   h += mmLayerSVG(G, F, 'area');
   if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1){ const d2 = 'M' + seg.map(p => F(p[1], p[0])).join('L'), u = n => (n * k / G.s).toFixed(3);
@@ -4283,7 +4283,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   h += '</g>';
   h += mmLayerSVG(G, F, 'pt');
   /* class numbers, upright */
-  if (on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
+  if (on.cells && on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
     d.cells.forEach(x => { const [px, py] = G.P(x.ll[1], x.ll[0]); h += `<text x="${px.toFixed(1)}" y="${(py + fs * .35).toFixed(1)}" font-family="Jost" font-weight="600" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="${dark(x.k) ? '#F3F1EC' : '#3D4535'}">${x.k + 1}</text>`; }); }
   if (on.towns) mmPlaces(G).forEach(p => { h += p.pk || p.mk ? `<text x="${p.x}" y="${p.y}" font-family="Source Serif 4" font-style="italic" font-size="${(p.mk ? 8 : 7) * k}" fill="#5E5A52" text-anchor="middle" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.2 * k}">${esc(p.n)}</text>`
     : p.big ? `<circle cx="${p.x}" cy="${p.y}" r="${2.4 * k}" fill="#3F3C37" stroke="#fff" stroke-width="${.8 * k}"/><text x="${p.x + 5 * k}" y="${p.y + 3.4 * k}" font-family="Atkinson Hyperlegible Next" font-weight="600" font-size="${8.6 * k}" fill="#2B2925" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.4 * k}">${esc(p.n)}</text>`
@@ -4291,7 +4291,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* a straight fade along the edges (a round one showed as an egg-shaped halo over imagery) */
   const fw = Math.min(W, H) * .045; h += `<rect width="${fw}" height="${H}" fill="url(#mmfl)"/><rect x="${W - fw}" width="${fw}" height="${H}" fill="url(#mmfr)"/><rect width="${W}" height="${fw}" fill="url(#mmft)"/><rect y="${H - fw}" width="${W}" height="${fw}" fill="url(#mmfb)"/></g>`;
   /* the words sit on a soft paper panel so they read over any basemap */
-  const px0 = mmWide() ? W * .64 : W * .045, pw0 = mmWide() ? W * .345 : W * .37, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .82 : .45; h += '@@PANEL@@';
+  const px0 = mmWide() ? W * .64 : W * .045, pw0 = mmWide() ? W * .345 : W * .37, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .5 : .3; h += '@@PANEL@@';
   /* title block and legend */
   const tx = mmWide() ? W * .66 : W * .07, ty = mmWide() ? H * .1 : H * .065;
   h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${13 * k}" fill="#3F3C37">${esc(v.kick)}</text>`;
@@ -4300,7 +4300,8 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const tl = mmWrap(v.ttl, nT).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, nS);
   sl.forEach((ln, i) => { h += `<text x="${tx}" y="${sy + i * 14 * k}" font-family="Jost" font-weight="500" font-size="${11 * k}" fill="#7A766E">${esc(ln)}</text>`; });
   let ly = sy + (sl.length * 14 + 18) * k; const hr = 9 * k, hx = (cx, cy) => { let p = ''; for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i + Math.PI / 6; p += (i ? 'L' : 'M') + (cx + hr * Math.cos(a)).toFixed(1) + ',' + (cy + hr * Math.sin(a)).toFixed(1); } return p + 'Z'; };
-  if (d.kind === 'num'){ /* what is mapped, then one row a class: its swatch (with its number) and its range */
+  if (!on.cells){}
+  else if (d.kind === 'num'){ /* what is mapped, then one row a class: its swatch (with its number) and its range */
     h += `<text x="${tx}" y="${ly - 4 * k}" font-family="Atkinson Hyperlegible Next" font-weight="600" font-size="${8 * k}" fill="#3F3C37">${esc(askLab(d.m) + ', per ' + d.size + ' cell')}</text>`; ly += 10 * k;
     d.legend.forEach((x, i) => { const cy = ly + i * 15 * k, cx = tx + 8 * k, lab = x.rng && x.rng !== x.name ? `${x.name} · ${x.rng}` : x.name;
       h += `<path d="${hx(cx, cy)}" fill="${cols[i]}" stroke="#8C877D" stroke-width="${.6 * k}" transform="translate(${cx},${cy}) scale(.78) translate(${-cx},${-cy})"/>` + (on.num ? `<text x="${cx}" y="${cy + 2.8 * k}" font-family="Jost" font-weight="600" font-size="${7.4 * k}" text-anchor="middle" fill="${dark(i) ? '#F3F1EC' : '#3D4535'}">${i + 1}</text>` : '') +
@@ -4316,7 +4317,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
       const note = MM.lf[id] && MM.lf[id].far ? ' (zoom in on the page)' : '';
       h += sym + `<text x="${cx + 12 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">${esc(l.name + note)}</text>`; }); ly += on2.length * 12 * k; } }
   if (on.loc){ const lo0 = -85.7, lo1 = -66.9, la0 = 33.3, la1 = 47.5, [mx0, my0] = mmMerc(lo0, la1, 4), [mx1, my1] = mmMerc(lo1, la0, 4), lw = (mmWide() ? 118 : 96) * k, sc = lw / (mx1 - mx0), lh = (my1 - my0) * sc;
-    const lx = mmWide() ? W * .66 : W * .07, lyy = mmWide() ? H * .52 : Math.max(ly + 10 * k, H * .3), IP = (lo, la) => { const [x, y] = mmMerc(lo, la, 4); return [lx + (x - mx0) * sc, lyy + (y - my0) * sc]; };
+    const lx = mmWide() ? W * .66 : W * .07, lyy = mmWide() ? H * .52 : on.cells ? Math.max(ly + 10 * k, H * .3) : ly + 10 * k, IP = (lo, la) => { const [x, y] = mmMerc(lo, la, 4); return [lx + (x - mx0) * sc, lyy + (y - my0) * sc]; };
     h += `<clipPath id="mmlocclip"><rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}"/></clipPath><rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}" fill="#FBFAF7" stroke="#B9B2A5" stroke-width="${.7 * k}"/><g clip-path="url(#mmlocclip)">`;
     if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter((p, i, a) => i % 3 === 0 || i === a.length - 1); h += `<path d="M${c.map(p => IP(p[0], p[1]).map(n => n.toFixed(1)).join(',')).join('L')}" fill="none" stroke="#B5AD9F" stroke-width="${(f.properties.k === 'border' ? .45 : .6) * k}" stroke-linejoin="round"/>`; });
     (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 5 === 0 || i === l.length - 1).map(p => IP(p[1], p[0]).map(n => n.toFixed(1)).join(',')).join('L')}" fill="none" stroke="#3F3C37" stroke-width="${1.1 * k}" stroke-linejoin="round"/>`; });
