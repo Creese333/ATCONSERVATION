@@ -4272,7 +4272,9 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
   if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter(p => p[1] >= G.vb[0] - .3 && p[1] <= G.vb[1] + .3 && p[0] >= G.vb[2] - .3 && p[0] <= G.vb[3] + .3); if (c.length > 1) h += `<path d="M${c.map(p => F(p[0], p[1])).join('L')}" fill="none" stroke="#9C9486" stroke-width="${(.9 * k / G.s).toFixed(3)}" stroke-dasharray="${(5 * k / G.s).toFixed(3)} ${(3 * k / G.s).toFixed(3)}" opacity=".8"/>`; });
   h += mmLayerSVG(G, F, 'area');
-  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1) h += `<path d="M${seg.map(p => F(p[1], p[0])).join('L')}" fill="none" stroke="#3A3A36" stroke-width="${(1.1 * k / G.s).toFixed(3)}" stroke-linejoin="round" opacity=".8"/>`; });
+  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1){ const d2 = 'M' + seg.map(p => F(p[1], p[0])).join('L'), u = n => (n * k / G.s).toFixed(3);
+    /* a soft light halo under a brown dash, so the trail reads over any basemap and cell colour */
+    h += `<path d="${d2}" fill="none" stroke="#FBFAF7" stroke-width="${u(3.6)}" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/><path d="${d2}" fill="none" stroke="#6B3E1E" stroke-width="${u(1.5)}" stroke-linejoin="round" stroke-dasharray="${u(4)} ${u(2.2)}"/>`; } });
   h += '</g>';
   h += mmLayerSVG(G, F, 'pt');
   /* class numbers, upright */
