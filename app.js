@@ -4311,6 +4311,8 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     ly += Math.min(9, d.legend.length) * 14 * k; }
   /* the inset: the 14 trail states and the trail, fitted to their shape; the area on the page boxed in red unless the page shows
      most of the trail; its own scale under the frame */
+  /* the trail heads the map layers in the legend, drawn as on the map */
+  if (on.trail){ ly += 4 * k; h += `<path d="M${tx},${ly}h${9 * k}" stroke="#FBFAF7" stroke-width="${3.6 * k}" stroke-linecap="round" opacity=".7"/><path d="M${tx},${ly}h${9 * k}" stroke="#6B3E1E" stroke-width="${1.5 * k}" stroke-dasharray="${2.6 * k} ${1.6 * k}"/><text x="${tx + 12 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">Appalachian Trail</text>`; ly += 8 * k; }
   { const on2 = MMLAY.filter(id => MM.lay.has(id)); if (on2.length){ ly += 4 * k; on2.forEach((id, i) => { const l = LIVE.find(x => x.id === id), cx = tx, cy = ly + i * 12 * k, r = 4 * k;
       const sym = l.type === 'pt' ? `<g transform="translate(${cx},${cy - r}) scale(${(2 * r / 16).toFixed(3)})" color="${l.color}"><circle cx="8" cy="8" r="8" fill="${l.color}" stroke="#fff" stroke-width="1.4"/>${GLYPH[id] || ''}</g>`
         : l.type === 'line' ? `<path d="M${cx},${cy}h${8 * k}" stroke="#2F7FC1" stroke-width="${1.4 * k}" stroke-dasharray="${3 * k} ${2 * k}"/>` : `<rect x="${cx}" y="${cy - 4 * k}" width="${8 * k}" height="${7 * k}" fill="${id === 'mland' ? '#B5A33A' : '#7D93AD'}" fill-opacity=".6" stroke="#4A4A46" stroke-width="${.4 * k}"/>`;
@@ -4405,6 +4407,7 @@ const DOCTITLE = document.title;
     else if (b.dataset.mmturn){ MM.turn = !MM.turn; b.setAttribute('aria-checked', MM.turn); MM.view = {z:1, dx:0, dy:0}; mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mmbase){ MM.base = b.dataset.mmbase; mm.querySelectorAll('[data-mmbase]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.relief = null; mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mmfade){ MM.fade = b.dataset.mmfade; mm.querySelectorAll('[data-mmfade]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.relief = null; mmReliefSoon(); }
+    else if (b.dataset.mmtrail){ MM.on.trail = !MM.on.trail; b.setAttribute('aria-pressed', MM.on.trail); mmDraw(); }
     else if (b.dataset.mml){ const id = b.dataset.mml, on = !MM.lay.has(id); on ? MM.lay.add(id) : MM.lay.delete(id); b.setAttribute('aria-pressed', on); mmDraw(); if (on) mmLayerLoad(id).then(mmDraw); }
     else if (b.dataset.mmext){ const ext = b.dataset.mmext; if (ext === S.ext) return; if (!mmExtOK()){ alert0('This question is measured along the trail itself, so it has only A.T. corridor cells.'); return; }
       alert0(ext === 'huc' ? 'Loading the HUC10 watershed cells…' : 'Back to the A.T. corridor cells…'); setExt(ext).then(() => { MM.data = mmGather(); MM.view = {z:1, dx:0, dy:0}; const d = MM.data; $('#mmwhat').textContent = `${d.title} · ${d.vis.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`; mmExtSync(); mmDraw(); mmReliefSoon(); }).catch(() => alert0('The HUC10 cells could not load just now.')); }
