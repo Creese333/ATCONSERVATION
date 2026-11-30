@@ -4195,8 +4195,15 @@ function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
   const box = mmWide() ? {x:W * .03, y:H * .08, w:W * .6, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
   const z = 10, pts = d.vis.length ? d.vis.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
   const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
-  let th = 0; if (MM.turn && pts.length > 2){ let sxx = 0, syy = 0, sxy = 0; pts.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); });
-    const ax = .5 * Math.atan2(2 * sxy, sxx - syy); th = (mmWide() ? 0 : Math.PI / 2) - ax; while (th > Math.PI / 2) th -= Math.PI; while (th < -Math.PI / 2) th += Math.PI; }
+  /* turned to whatever angle lets the cells fill the map box most: a long section on a near-square box goes corner to corner
+     rather than leaving bands of empty page; among angles within 2% of the best, the least turned */
+  let th = 0; if (MM.turn && pts.length > 2){ const key = [MM.t, d.vis.length, d.bb.join()].join('|');
+    if (MM.thKey !== key){ const st = Math.max(1, Math.floor(pts.length / 1500)), q = pts.filter((p, i) => i % st === 0), sc = [];
+      for (let deg = -90; deg < 90; deg += 2){ const a = deg * Math.PI / 180, c = Math.cos(a), si2 = Math.sin(a); let x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18;
+        q.forEach(([x, y]) => { const u = (x - mx) * c - (y - my) * si2, v = (x - mx) * si2 + (y - my) * c; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; });
+        sc.push([deg, Math.min(box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0))]); }
+      const best = Math.max(...sc.map(x => x[1])); MM.thKey = key; MM.th = sc.filter(x => x[1] >= best * .98).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]))[0][0] * Math.PI / 180; }
+    th = MM.th; }
   const co = Math.cos(th), si = Math.sin(th), R = pts.map(([x, y]) => [(x - mx) * co - (y - my) * si, (x - mx) * si + (y - my) * co]);
   const x0 = Math.min(...R.map(q => q[0])), x1 = Math.max(...R.map(q => q[0])), y0 = Math.min(...R.map(q => q[1])), y1 = Math.max(...R.map(q => q[1]));
   const s = Math.min(box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0)), ox = box.x + (box.w - (x1 - x0) * s) / 2 - x0 * s, oy = box.y + (box.h - (y1 - y0) * s) / 2 - y0 * s;
@@ -4260,7 +4267,7 @@ function mmPlaces(G){ const L = mmPlaceList(); if (!L) return []; const out = []
   /* cities go first, biggest first; zoomed far out, only the bigger ones */
   const tiers = ppm < 1.5 ? ['city', 'mark'] : ppm < 4 ? ['city', 'mark', 'town'] : ['mark', 'town', 'summit', 'city'], minPop = ppm < .6 ? 40 : ppm < 1.5 ? 25 : 0;
   tiers.forEach(tier => L.forEach(x => { if (x.tier !== tier || (tier === 'city' && x.pop < minPop)) return; if (x.la < G.vb[0] || x.la > G.vb[1] || x.lo < G.vb[2] || x.lo > G.vb[3]) return;
-    const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
+    const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (mmWide() ? px > G.W * .63 : px < G.W * .42 && (py < G.H * .6 || py > G.H - 80 * G.k)) return;   /* not under the title and legend */ if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
     out.push({n:x.n, x:px, y:py, pk:tier === 'summit', mk:tier === 'mark', big:tier === 'city'}); }));
   return out; }
 function mmWrap(text, n){ const out = []; let line = ''; String(text).split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > n){ if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
@@ -4344,16 +4351,20 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     const [s1] = IP(-78, 40), [s2] = IP(-78 + 200 / (69.17 * Math.cos(40 * Math.PI / 180)), 40), sl2 = s2 - s1, sy2 = lyy + lh + 20 * k;
     h += `<path d="M${lx},${sy2}h${sl2}M${lx},${sy2 - 3 * k}v${3 * k}M${lx + sl2},${sy2 - 3 * k}v${3 * k}" stroke="#7A776F" stroke-width="${.7 * k}" fill="none"/><text x="${lx}" y="${sy2 + 9 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#7A776F">200 miles</text>`;
     ly = Math.max(ly, sy2 + 9 * k); }
-  const bx = mmWide() ? W * .66 : W * .07, by = H - 52 * k;
+  const bx = mmWide() ? W * .66 : W * .07;
+  /* the credits, wrapped to the room beside them; the scale bar sits above however many lines they take */
+  const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
+  const crl = [`Made with ACT – Appalachian Conservation Tool · act.atconservation.com`, `${d.size} NatureServe hexagons${d.ext === 'huc' ? ' in the HUC10 watersheds' : ' along the A.T. corridor'}${d.where ? ' · ' + d.where : ''}${run}`, `${MMBASE[MM.base][2] ? MMBASE[MM.base][2] + ' · ' : ''}A.T. centerline, NPS – APPA · ${MMT[MM.t].name} ${mmWide() ? 'landscape' : 'portrait'} page`]
+    .flatMap(ln => mmWrap(ln, Math.floor((W * .975 - bx) / (3.15 * k))));
+  const cy0 = H - (14 + (crl.length - 1) * 8.5) * k, by = cy0 - 24 * k;
+  const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
   h += `<rect x="${px0}" y="${by - 26 * k}" width="${pw0}" height="${H - by + 18 * k}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`;
-  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x >= want * .6) || 100, len = mi * G.ptPerMile;
+  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
-      <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi} ${mi === 1 ? 'mile' : 'miles'}</text></g>`;
-    h += `<g transform="translate(${bx + len + 40 * k},${by - 8 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
-  const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
-  [`Made with ACT – Appalachian Conservation Tool · act.atconservation.com`, `${d.size} NatureServe hexagons${d.ext === 'huc' ? ' in the HUC10 watersheds' : ' along the A.T. corridor'}${d.where ? ' · ' + d.where : ''}${run}`, `${MMBASE[MM.base][2] ? MMBASE[MM.base][2] + ' · ' : ''}A.T. centerline, NPS – APPA · ${MMT[MM.t].name} ${mmWide() ? 'landscape' : 'portrait'} page`]
-    .forEach((ln, i) => { h += `<text x="${bx}" y="${H - 31 * k + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`; });
+      <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi}</text><text x="${bx + len + 5 * k}" y="${by + 2.4 * k}">${mi === 1 ? 'mile' : 'miles'}</text></g>`;
+    h += `<g transform="translate(${bx + len + 46 * k},${by - 4 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
+  h += crSVG;
   /* notes with leader arrows */
   MM.notes.forEach((n, i) => { const [x, y] = G.P(n.lon, n.lat), w = (mmWide() ? 210 : 170) * k, lines = mmWrap(n.text, mmWide() ? 40 : 34), lh2 = 10.5 * k, bh = lines.length * lh2 + 10 * k, ps = n.pos[MM.t], bx2 = ps[0] * W, by2 = ps[1] * H;
     const sx = bx2 + (x > bx2 + w / 2 ? w : 0), sy = by2 + bh / 2, mx = (sx + x) / 2, my = Math.min(sy, y) - 18 * k;
