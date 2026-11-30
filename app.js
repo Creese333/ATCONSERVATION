@@ -2695,6 +2695,9 @@ const QGOFF = new Set();   // folded question groups (filled from this browser's
 const QOFF = new Set(['vs']);
 const qVis = x => !QOFF.has(x.id) && (x.id !== 'pri' || JERRY);
 { const ord = ['rest','tvul','pri','feat','land','inv','fcond','pest','pinv','veg','bird','mig','phen','ffly','rec','eff','geo','soil','wet','wx','snd','vs','hist','cult']; Q.sort((a,b) => ord.indexOf(a.id) - ord.indexOf(b.id)); }
+/* questions built on another's engine (forest pests, priority invasives, fireflies on flowering) share its measure objects;
+   each question gets its own copies, so a measure knows which question it belongs to (its title, colors and cached classes) */
+{ const seen = new Set(); Q.forEach(q => { q.m = q.m.map(m => { if (seen.has(m)) return Object.defineProperties({}, Object.getOwnPropertyDescriptors(m)); seen.add(m); return m;   /* getters kept as getters */ }); }); }
 Q.forEach(q => q.m.forEach(m => { m.q = q; m.th = m.th || q.th; m.kind = m.kind || 'seq';
   m.get = m.fn || ((lv,c) => val(m.th, m.f, lv, c));
   /* counts where a cell with none should stay unfilled, so every cell that has one stands out */
@@ -4162,7 +4165,7 @@ function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = ma
   else { kind = 'num'; const L = fcClasses(m, lv); legend = L.map(x => ({name:x.name, rng:x.rng, col:x.col})); cls = v => Math.max(0, fcClass(m, lv, v)); }
   cells.forEach(x => { x.k = cls(x.v); const g = L_.g[x.c]; let la = g[0] / 1e5, lo = g[1] / 1e5; x.p = [[lo, la]]; for (let i = 2; i < g.length; i += 2){ la += g[i] / 1e5; lo += g[i + 1] / 1e5; x.p.push([lo, la]); } x.ll = L_.c[x.c]; });
   const vis = cells.filter(x => x.inv), bb = vis.length ? vis.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
-  const q = m.find ? null : m.q, where = S.sec === 'all' ? '' : secName();
+  const q = m.find ? null : S.q || m.q, where = S.sec === 'all' ? '' : secName();   /* the question open now: some measures are shared by questions (flowering, forest pests, invasive plants) */
   return {m, lv, cells, vis, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : askLab(m),
     sub:m.find && m.find.qf ? m.find.qf.c.map(askText).join(' · ') : q ? q.title : '', where, size:LV[lv].name, ext:S.ext}; }
 /* map layers for the page, as buttons: the same facilities, side trails, administrative areas and maintained landscapes as
@@ -4379,7 +4382,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     : `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${(ly + 16 * k - H * .03).toFixed(1)}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`);
   const bx = mmWide() ? W * .79 : W * .07;
   /* the credits, wrapped to the room beside them; the scale bar sits above however many lines they take */
-  const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
+  const src = d.m.find ? 'Your filters in ACT' : ((S.q || d.m.q).src || (S.q || d.m.q).title), run = D.run ? ` · data as of ${D.run}` : '';
   /* no credits block; OpenStreetMap's licence asks for its credit wherever its map is shown, so that one line stays */
   const crl = MM.base === 'osm' ? ['© OpenStreetMap contributors'] : [];
   const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5) * k, by = cy0 - (crl.length ? 24 : 6) * k;

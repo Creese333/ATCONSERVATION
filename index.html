@@ -1155,6 +1155,17 @@ body.mmon{overflow:hidden}
 #mmtoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:4100;background:#0B1B2E;border:1px solid #3DD6F5;color:var(--ink);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw}
 #mmtoast[hidden]{display:none}
 #mmprintpage{display:none}
+/* computers: a wider control panel, with even rows of choices and room to read them */
+@media (min-width:861px){
+  #mmctl{width:440px;padding:18px 24px 28px}
+  .mmg{padding:16px 0}.mmg h3{font-size:14px;color:#C9D6E4;margin-bottom:10px;letter-spacing:.01em}
+  .mmseg{gap:8px;margin-bottom:8px}.mmseg button{font-size:14px;min-height:40px;justify-content:center;padding:8px 6px}
+  .mmlay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mmlay button{border-radius:8px;min-height:40px;padding:6px 8px;font-size:13.5px;line-height:1.2;text-align:center}
+  .mmsw{gap:10px}.mmsw button{height:34px}.mmsw .mmasmap{min-height:36px;font-size:14px}
+  .mmg input[type=text]{padding:9px 12px}
+  .mmtg{min-height:34px}
+}
 @media (max-width:860px){.mmmain{flex-direction:column-reverse}#mmctl{width:auto;flex:1;border:0}#mmdesk{flex:none;height:54vh;padding:8px}.mmhd span{display:none}}
 @media print{body.mmprinting > *:not(#mmprintpage){display:none !important}body.mmprinting #mmprintpage{display:block !important}body.mmprinting{background:#fff !important;margin:0}body.mmprinting #mmprintpage svg{display:block}}
 .qs .mmq{border:1px dashed #E7B85A !important;margin:0 0 6px}
