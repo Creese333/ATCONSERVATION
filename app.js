@@ -4021,6 +4021,11 @@ const fcKind = m => m.kind === 'cat' ? 'type' : fcYes(m) ? 'yes' : 'cls';
 /* a measure's classes at a cell size: the legend's breaks and colours; small whole-number counts are named by their value */
 function fcClasses(m, lv){ const B = breaks(m, lv), st = m.int ? 1 : 0, u = m.unit ? (m.unit === '%' ? '%' : ' ' + m.unit) : '', d = m.int ? 0 : (m.d == null ? 1 : m.d), out = [];
   if (B.min == null) return out; const nm = FCNAMES[B.cols.length] || [];
+  /* years: named by their years, written without a thousands comma (2013, not 2,013) */
+  if (m.id === 'spread' || (B.min >= 1800 && B.max <= 2100 && !m.unit)){ const Y = v => String(Math.floor(v)), n = B.cols.length;
+    B.cols.forEach((col, i) => { const lo = i === 0 ? B.min : Math.floor(B.b[i - 1]) + 1, hi = i < B.b.length ? B.b[i] : B.max;
+      const rng = n === 1 ? Y(lo) : i === 0 ? `${Y(hi)} or earlier` : i === n - 1 ? `${Y(lo)} or later` : Math.floor(hi) <= lo ? Y(lo) : `${Y(lo)} to ${Y(hi)}`;
+      out.push({i, col, name:rng, rng:''}); }); return out; }
   B.cols.forEach((col, i) => { const lo = i === 0 ? B.min : B.b[i - 1] + st, hi = i < B.b.length ? B.b[i] : B.max;
     const rng = m.int ? (lo >= hi ? fmt(hi, 0) : `${fmt(lo, 0)} to ${fmt(hi, 0)}`) : i === 0 ? `up to ${fmt(hi, d)}${u}` : i === B.cols.length - 1 ? `over ${fmt(B.b[i - 1], d)}${u}` : `${fmt(B.b[i - 1], d)} to ${fmt(hi, d)}${u}`;
     out.push({i, col, name:B.kind === 'small' ? rng : nm[i] || rng, rng:B.kind === 'small' ? '' : rng + (m.int && u ? u : '')}); });
@@ -4295,12 +4300,12 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const tl = mmWrap(v.ttl, nT).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, nS);
   sl.forEach((ln, i) => { h += `<text x="${tx}" y="${sy + i * 14 * k}" font-family="Jost" font-weight="500" font-size="${11 * k}" fill="#7A766E">${esc(ln)}</text>`; });
   let ly = sy + (sl.length * 14 + 18) * k; const hr = 9 * k, hx = (cx, cy) => { let p = ''; for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i + Math.PI / 6; p += (i ? 'L' : 'M') + (cx + hr * Math.cos(a)).toFixed(1) + ',' + (cy + hr * Math.sin(a)).toFixed(1); } return p + 'Z'; };
-  if (d.kind === 'num'){ const n = d.legend.length;
-    h += `<text x="${tx}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[0] ? d.legend[0].name : '')}</text>`;
-    cols.forEach((c, i) => { const cx = tx + 56 * k + i * 17 * k, cy = ly - (i % 2 ? 4 : 0) * k; h += `<path d="${hx(cx, cy)}" fill="${c}" stroke="#8C877D" stroke-width="${.6 * k}"/>` + (on.num ? `<text x="${cx}" y="${cy + 3.2 * k}" font-family="Jost" font-weight="600" font-size="${9 * k}" text-anchor="middle" fill="${dark(i) ? '#F3F1EC' : '#3D4535'}">${i + 1}</text>` : ''); });
-    h += `<text x="${tx + 56 * k + n * 17 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[n - 1] ? d.legend[n - 1].name : '')}</text>`;
-    mmWrap(`${askLab(d.m)} per ${d.size} cell: ` + d.legend.map((x, i) => `${on.num ? i + 1 + ' ' : ''}${x.rng || x.name}`).join(', '), nL).forEach((ln, i) => { h += `<text x="${tx}" y="${ly + (22 + i * 9) * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E">${esc(ln)}</text>`; ly += 0; });
-    ly += (22 + 2 * 9) * k; }
+  if (d.kind === 'num'){ /* what is mapped, then one row a class: its swatch (with its number) and its range */
+    h += `<text x="${tx}" y="${ly - 4 * k}" font-family="Atkinson Hyperlegible Next" font-weight="600" font-size="${8 * k}" fill="#3F3C37">${esc(askLab(d.m) + ', per ' + d.size + ' cell')}</text>`; ly += 10 * k;
+    d.legend.forEach((x, i) => { const cy = ly + i * 15 * k, cx = tx + 8 * k, lab = x.rng && x.rng !== x.name ? `${x.name} · ${x.rng}` : x.name;
+      h += `<path d="${hx(cx, cy)}" fill="${cols[i]}" stroke="#8C877D" stroke-width="${.6 * k}" transform="translate(${cx},${cy}) scale(.78) translate(${-cx},${-cy})"/>` + (on.num ? `<text x="${cx}" y="${cy + 2.8 * k}" font-family="Jost" font-weight="600" font-size="${7.4 * k}" text-anchor="middle" fill="${dark(i) ? '#F3F1EC' : '#3D4535'}">${i + 1}</text>` : '') +
+        `<text x="${tx + 20 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.2 * k}" fill="#3F3C37">${esc(lab)}</text>`; });
+    ly += d.legend.length * 15 * k; }
   else { d.legend.slice(0, 9).forEach((x, i) => { const cy = ly + i * 14 * k; h += `<path d="${hx(tx + 8 * k, cy)}" fill="${cols[i]}" stroke="#8C877D" stroke-width="${.6 * k}" transform="translate(${tx + 8 * k},${cy}) scale(.7) translate(${-(tx + 8 * k)},${-cy})"/><text x="${tx + 20 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#3F3C37">${esc(x.name)}</text>`; });
     ly += Math.min(9, d.legend.length) * 14 * k; }
   /* the inset: the 14 trail states and the trail, fitted to their shape; the area on the page boxed in red unless the page shows
@@ -4363,19 +4368,32 @@ async function mmFonts(){ if (MM.fonts != null) return; try {
   for (const b of blocks){ const url = (b.match(/url\(([^)]+)\)/) || [])[1]; if (!url) continue; const buf = await (await fetch(url)).arrayBuffer(); let s = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
     out.push('@font-face' + b.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${btoa(s)})`).replace(/unicode-range:[^;]+;/, '')); }
   MM.fonts = out.join('\n'); } catch (x){ MM.fonts = ''; } }
-async function mmJPG(){ clearTimeout(MMRT); await mmLayersLoad(); const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
-  alert0(`Making a ${t.name} JPG at ${dpi} dpi…`); await mmFonts(); await mmRelief();
-  const svg = mmSVG(true), url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'})), im = new Image();
-  im.onload = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
-    cv.toBlob(b => { if (!b){ alert0('This device could not make a picture that large. Try the Letter page.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = mmName() + '.jpg'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); alert0('Saved ' + a.download); }, 'image/jpeg', .9); };
-  im.onerror = () => { URL.revokeObjectURL(url); alert0('The JPG could not be made on this device.'); }; im.src = url; }
+/* the page as a picture at print size: the SVG, with its fonts read in, drawn onto a canvas */
+async function mmPicture(what){ clearTimeout(MMRT); await mmLayersLoad(); const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
+  alert0(`Making a ${t.name} ${what} at ${dpi} dpi…`); await mmFonts(); await mmRelief();
+  const url = URL.createObjectURL(new Blob([mmSVG(true)], {type:'image/svg+xml'})), im = new Image();
+  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 1000));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9)); if (!blob) throw new Error('big'); return {blob, w, h, t}; }
+function mmSave(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000); alert0('Saved ' + name); }
+async function mmBusy(fn){ const bs = [$('#mmjpg'), $('#mmpdf')]; if (bs[0].disabled) return; bs.forEach(b => b.disabled = true);
+  try { await fn(); } catch (x){ alert0(x && x.message === 'big' ? 'This device could not make a picture that large. Try the Letter page.' : 'The file could not be made on this device.'); } finally { bs.forEach(b => b.disabled = false); } }
+const mmJPG = () => mmBusy(async () => { const r = await mmPicture('JPG'); mmSave(r.blob, mmName() + '.jpg'); });
 const mmName = () => ('ACT ' + (MM.text.ttl || 'map')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60);
-async function mmPDF(){ const t = MMT[MM.t]; await mmRelief(); let st = document.getElementById('mmprint'); if (!st){ st = document.createElement('style'); st.id = 'mmprint'; document.head.appendChild(st); }
-  st.textContent = `@page{size:${t.inch[0]}in ${t.inch[1]}in;margin:0}`; const pg = $('#mmprintpage'); pg.innerHTML = mmSVG(false);
-  const s = pg.querySelector('svg'); s.style.width = t.inch[0] + 'in'; s.style.height = t.inch[1] + 'in'; document.title = mmName();
-  document.body.classList.add('mmprinting'); const done = () => { document.body.classList.remove('mmprinting'); pg.innerHTML = ''; document.title = DOCTITLE; };
-  addEventListener('afterprint', done, {once:true}); try { window.print(); } catch (x){ done(); alert0('Use your browser’s Share or Print menu and choose Save as PDF.'); }
-  alert0('Choose “Save as PDF” in the print window.'); }
+/* a PDF file made here, one page at the page's size with the print-size picture on it (the print window does not open
+   reliably on phones, nor at all from a home-screen app) */
+const mmPDF = () => mmBusy(async () => { const r = await mmPicture('PDF'), jpg = new Uint8Array(await r.blob.arrayBuffer()), pw = r.t.inch[0] * 72, ph = r.t.inch[1] * 72, enc = new TextEncoder();
+  const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`, parts = [], offs = []; let n = 0; const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); n += u.length; };
+  const obj = (i, body) => { offs[i] = n; put(`${i} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\xE2\xE3\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+  obj(4, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  obj(5, () => { put(`<< /Type /XObject /Subtype /Image /Width ${r.w} /Height ${r.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put('\nendstream'); });
+  obj(6, () => put(`<< /Title (${mmName().replace(/[()\\]/g, '')}) /Creator (ACT - Appalachian Conservation Tool) >>`));
+  const x0 = n; put(`xref\n0 7\n0000000000 65535 f \n${offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${x0}\n%%EOF\n`);
+  mmSave(new Blob(parts, {type:'application/pdf'}), mmName() + '.pdf'); });
 const DOCTITLE = document.title;
 { const mm = $('#mm');
   $('#mmback').onclick = mmClose;

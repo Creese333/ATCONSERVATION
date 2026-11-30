@@ -1131,7 +1131,7 @@ body.mmon{overflow:hidden}
 .mmadd{border:1px dashed #5A7394;background:none;border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;color:#CFE6F5;cursor:pointer}
 .mmadd[aria-pressed=true]{border-color:#3DD6F5;color:#3DD6F5}
 .mmexp{display:flex;gap:8px;margin-bottom:8px}.mmexp button{flex:1;border:0;border-radius:6px;padding:10px;font:inherit;font-weight:700;cursor:pointer;background:#3DD6F5;color:#0B1B2E}
-.mmexp #mmpdf{background:none;border:1px solid #3DD6F5;color:#3DD6F5}
+.mmexp button:disabled{opacity:.55;cursor:wait}
 .mmbase{grid-template-columns:repeat(3,1fr)}.mm2{grid-template-columns:1fr 1fr}
 .mmsub{margin-top:10px !important}
 .mmlay{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -1323,7 +1323,7 @@ body.mmon{overflow:hidden}
         <button type="button" class="mmtg" role="switch" data-mmg="scale" aria-checked="true">Scale bar and north arrow<i></i></button></div>
       <div class="mmg"><h3>Notes</h3><p class="mmfine">Point out what matters. Add a note, then tap the map where it points. Drag a note to move it.</p><div id="mmnotes"></div><button type="button" id="mmaddn" class="mmadd" aria-pressed="false">+ Add a note</button></div>
       <div class="mmg"><h3>Save</h3><div class="mmexp"><button type="button" id="mmjpg">JPG</button><button type="button" id="mmpdf">PDF</button></div>
-        <p class="mmfine">JPG at print size: 300 dpi (200 dpi for 11×17 on a phone). PDF opens your device's print window: choose Save as PDF, and the words stay real text.</p></div>
+        <p class="mmfine">Both save the page at print size: 300 dpi (200 dpi for 11×17 on a phone). The PDF is sized to the page you picked, ready to print.</p></div>
     </div>
     <div id="mmdesk"><div id="mmpage"></div><div class="mmzoom" role="group" aria-label="Map on the page"><button type="button" data-mmz="in" aria-label="Zoom in">+</button><button type="button" data-mmz="out" aria-label="Zoom out">−</button><button type="button" data-mmz="fit" aria-label="Back to the starting view">Fit</button></div><p class="mmhint">Drag the map to move it. Pinch, scroll or use + and − to zoom.</p></div>
   </div>
