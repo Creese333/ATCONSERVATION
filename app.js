@@ -4166,8 +4166,10 @@ function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = ma
   cells.forEach(x => { x.k = cls(x.v); const g = L_.g[x.c]; let la = g[0] / 1e5, lo = g[1] / 1e5; x.p = [[lo, la]]; for (let i = 2; i < g.length; i += 2){ la += g[i] / 1e5; lo += g[i + 1] / 1e5; x.p.push([lo, la]); } x.ll = L_.c[x.c]; });
   const vis = cells.filter(x => x.inv), bb = vis.length ? vis.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
   const q = m.find ? null : S.q || m.q, where = S.sec === 'all' ? '' : secName();   /* the question open now: some measures are shared by questions (flowering, forest pests, invasive plants) */
-  return {m, lv, cells, vis, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : askLab(m),
-    sub:m.find && m.find.qf ? m.find.qf.c.map(askText).join(' · ') : q ? q.title : '', where, size:LV[lv].name, ext:S.ext}; }
+  /* a species picked for the question (a pest, an invasive plant, a flower, a firefly): its name is the title, the measure under it */
+  let sp = null; try { sp = !m.find && PHQ() ? phSp() : null; } catch (x){ sp = null; } const spn = sp ? (sp.common || sp.sci || '') : '';
+  return {m, lv, cells, vis, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : spn ? spn.charAt(0).toUpperCase() + spn.slice(1) : askLab(m),
+    sub:m.find && m.find.qf ? m.find.qf.c.map(askText).join(' · ') : spn ? askLab(m) + (q ? ' · ' + q.title : '') : q ? q.title : '', where, size:LV[lv].name, ext:S.ext}; }
 /* map layers for the page, as buttons: the same facilities, side trails, administrative areas and maintained landscapes as
    ACT's Layers. Points and maintained landscapes load once for the whole trail; side trails and administrative areas load
    for the area the page shows (and only once it shows a part of the trail, since they are detailed). */
