@@ -3128,6 +3128,7 @@ let STL = null, stOn = true; try { stOn = localStorage.getItem('atgrid_states') 
 function statesShow(){ const cb = $('#stlines'); if (cb) cb.checked = stOn; if (STL) STL.show(stOn); }
 fetch(SRC + 'data/states.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.features) return;
   /* thinner at whole-trail zoom (app.js zoom 7 is MapLibre 6) */
+  MMST = j;   /* also drawn on Make a map pages and their inset */
   STL = new G.Overlay(map, 'states', 'states', [{type:'line', paint:{'line-color':'#C4A57C', 'line-opacity':.9, 'line-width':['step', ['zoom'], .7, 7 - 1, 1.2]}}]).set(j); statesShow(); }).catch(() => {});
 document.addEventListener('change', e => { if (e.target.id === 'stlines'){ stOn = e.target.checked; try { localStorage.setItem('atgrid_states', stOn ? '1' : '0'); } catch (x) {} statesShow(); } });
 /* the rare species priority zones: data/nrpz.enc, unlocked with the passphrase (AES-256-GCM, PBKDF2-SHA256). The passphrase is kept
@@ -4114,10 +4115,14 @@ function fcBar(){ const cs = fcCur();
    axis runs down a tall page or across a wide one. JPG: the SVG drawn onto a canvas at print size (its fonts and relief
    embedded so nothing is left out). PDF: the browser's own Save as PDF, which keeps every word as real text. */
 const TNMURL = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
-const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200]}, x:{W:1728, H:2592, k:2.6, name:'24×36', inch:[24, 36], dpi:[200, 110]}};
+var MMST = null;
+const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, L:{W:792, H:612, k:1, name:'Letter', inch:[11, 8.5], dpi:[300, 300], wide:1}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200], wide:1}};
+const mmWide = () => !!MMT[MM.t].wide;
+/* basemaps for the page: each faded to a quiet paper tone unless Faded is off */
+const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery', 16], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
-const MM = {t:'p', ramp:'sage', turn:true, on:{num:true, glow:true, trail:true, towns:true, loc:true, relief:true, scale:true}, notes:[], placing:false, data:null, relief:null, fonts:null};
+const MM = {t:'p', ramp:'sage', turn:true, base:'relief', fade:true, op:.7, view:{z:1, dx:0, dy:0}, on:{num:true, glow:true, trail:true, towns:true, loc:true, scale:true}, notes:[], placing:false, data:null, relief:null, fonts:null};
 const mmZ = 0;
 const mmMerc = (lon, lat, z) => { const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * n, (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
 const mmLon = (x, z) => x / (256 * 2 ** z) * 360 - 180, mmLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(.5 * (Math.exp(n) - Math.exp(-n))); };
@@ -4125,9 +4130,10 @@ function mmRampN(base, n){ if (n <= 1) return [base[3]]; const out = []; for (le
     const h = s => [1, 3, 5].map(j => parseInt(s.substr(j, 2), 16)), A = h(base[a]), B = h(base[b]); out.push('#' + A.map((v, j) => Math.round(v + (B[j] - v) * u).toString(16).padStart(2, '0')).join('')); } return out; }
 /* what is on the map now: the cells in view with a value, their classes and the legend */
 function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = map.getBounds(), cells = [];
-  const s0 = bd.getSouth(), n0 = bd.getNorth(), w0 = bd.getWest(), e0 = bd.getEast();
-  for (let c = 0; c < L_.id.length; c++){ if (!inSec(lv, c)) continue; const p = L_.c[c]; if (p[0] < s0 || p[0] > n0 || p[1] < w0 || p[1] > e0) continue;
-    let v; try { v = m.get(lv, c); } catch (x){ v = null; } if (v == null) continue; cells.push({c, v}); }
+  const s0 = bd.getSouth(), n0 = bd.getNorth(), w0 = bd.getWest(), e0 = bd.getEast(), ph = (n0 - s0) * 1.5, pw = (e0 - w0) * 1.5;   /* cells well beyond the view too, for zooming out on the page */
+  for (let c = 0; c < L_.id.length; c++){ if (!inSec(lv, c)) continue; const p = L_.c[c]; if (p[0] < s0 - ph || p[0] > n0 + ph || p[1] < w0 - pw || p[1] > e0 + pw) continue;
+    let v; try { v = m.get(lv, c); } catch (x){ v = null; } if (v == null) continue; cells.push({c, v, inv:p[0] >= s0 && p[0] <= n0 && p[1] >= w0 && p[1] <= e0}); }
+  if (cells.length > 6000){ cells.sort((a, b) => b.inv - a.inv); cells.length = 6000; }
   let cls, legend, kind;
   if (m.find){ kind = 'find'; legend = [{name:m.find.qf ? 'Matches the filters' : 'Recorded here'}]; cls = () => 0; }
   else if (m.kind === 'cat'){ kind = 'cat'; const used = new Map(); cells.forEach(x => used.set(x.v, (used.get(x.v) || 0) + 1));
@@ -4135,52 +4141,65 @@ function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = ma
     legend = order.map(v => ({name:show(m, v), col:colorOf(m, lv, v)})); cls = v => ix.get(v); }
   else { kind = 'num'; const L = fcClasses(m, lv); legend = L.map(x => ({name:x.name, rng:x.rng, col:x.col})); cls = v => Math.max(0, fcClass(m, lv, v)); }
   cells.forEach(x => { x.k = cls(x.v); const g = L_.g[x.c]; let la = g[0] / 1e5, lo = g[1] / 1e5; x.p = [[lo, la]]; for (let i = 2; i < g.length; i += 2){ la += g[i] / 1e5; lo += g[i + 1] / 1e5; x.p.push([lo, la]); } x.ll = L_.c[x.c]; });
-  const bb = cells.length ? cells.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
+  const vis = cells.filter(x => x.inv), bb = vis.length ? vis.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
   const q = m.find ? null : m.q, where = S.sec === 'all' ? '' : secName();
-  return {m, lv, cells, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : askLab(m),
+  return {m, lv, cells, vis, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : askLab(m),
     sub:m.find && m.find.qf ? m.find.qf.c.map(askText).join(' · ') : q ? q.title : '', where, size:LV[lv].name, ext:S.ext}; }
 /* the page's geometry: every map point goes Mercator pixels -> turned -> scaled into the map box */
 function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
-  const box = MM.t === 'l' ? {x:W * .03, y:H * .08, w:W * .6, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
-  const z = 10, pts = d.cells.length ? d.cells.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
+  const box = mmWide() ? {x:W * .03, y:H * .08, w:W * .6, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
+  const z = 10, pts = d.vis.length ? d.vis.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
   const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
   let th = 0; if (MM.turn && pts.length > 2){ let sxx = 0, syy = 0, sxy = 0; pts.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); });
-    const ax = .5 * Math.atan2(2 * sxy, sxx - syy); th = (MM.t === 'l' ? 0 : Math.PI / 2) - ax; while (th > Math.PI / 2) th -= Math.PI; while (th < -Math.PI / 2) th += Math.PI; }
+    const ax = .5 * Math.atan2(2 * sxy, sxx - syy); th = (mmWide() ? 0 : Math.PI / 2) - ax; while (th > Math.PI / 2) th -= Math.PI; while (th < -Math.PI / 2) th += Math.PI; }
   const co = Math.cos(th), si = Math.sin(th), R = pts.map(([x, y]) => [(x - mx) * co - (y - my) * si, (x - mx) * si + (y - my) * co]);
   const x0 = Math.min(...R.map(q => q[0])), x1 = Math.max(...R.map(q => q[0])), y0 = Math.min(...R.map(q => q[1])), y1 = Math.max(...R.map(q => q[1]));
   const s = Math.min(box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0)), ox = box.x + (box.w - (x1 - x0) * s) / 2 - x0 * s, oy = box.y + (box.h - (y1 - y0) * s) / 2 - y0 * s;
   /* page = s * rot(merc - m) + o, as one SVG matrix */
-  const a = s * co, b = s * si, c = -s * si, dd = s * co, e = ox - a * mx - c * my, f = oy - b * mx - dd * my;
+  /* then the zoom and pan set on the page: zoom about the map box's centre, pan in page units */
+  const V = MM.view, Z = V.z, cx0 = box.x + box.w / 2, cy0 = box.y + box.h / 2;
+  const a = Z * s * co, b = Z * s * si, c = -Z * s * si, dd = Z * s * co, e = cx0 + Z * (ox - s * co * mx + s * si * my - cx0) + V.dx, f = cy0 + Z * (oy - s * si * mx - s * co * my - cy0) + V.dy;
   const P = (lon, lat) => { const [x, y] = mmMerc(lon, lat, z); return [a * x + c * y + e, b * x + dd * y + f]; };
   const det = a * dd - b * c, inv = (px, py) => { const x = (dd * (px - e) - c * (py - f)) / det, y = (-b * (px - e) + a * (py - f)) / det; return [mmLon(x, z), mmLat(y, z)]; };
   const latc = (d.bb[0] + d.bb[1]) / 2, mPerPx = 156543.034 * Math.cos(latc * Math.PI / 180) / 2 ** z;
-  return {W, H, k, z, M:[a, b, c, dd, e, f], s, P, inv, box, north:th * 180 / Math.PI, ptPerMile:s / mPerPx * 1609.34}; }
-/* the faded shaded relief behind the cells: USGS tiles for the area, drawn into one picture */
-async function mmRelief(){ const d = MM.data; if (!d) return; const key = d.bb.join(',') + d.lv; if (MM.relief && MM.relief.key === key) return;
-  const pad = .25, la0 = d.bb[0] - (d.bb[1] - d.bb[0]) * pad, la1 = d.bb[1] + (d.bb[1] - d.bb[0]) * pad, lo0 = d.bb[2] - (d.bb[3] - d.bb[2]) * pad, lo1 = d.bb[3] + (d.bb[3] - d.bb[2]) * pad;
-  let z = 13; while (z > 5){ const [ax, ay] = mmMerc(lo0, la1, z), [bx, by] = mmMerc(lo1, la0, z); if ((Math.ceil(bx / 256) - Math.floor(ax / 256)) * (Math.ceil(by / 256) - Math.floor(ay / 256)) <= 48) break; z--; }
-  const [ax, ay] = mmMerc(lo0, la1, z), [bx, by] = mmMerc(lo1, la0, z), tx0 = Math.floor(ax / 256), ty0 = Math.floor(ay / 256), tx1 = Math.floor(bx / 256), ty1 = Math.floor(by / 256);
+  const G = {W, H, k, z, M:[a, b, c, dd, e, f], s:Z * s, P, inv, box, north:th * 180 / Math.PI, ptPerMile:Z * s / mPerPx * 1609.34, c0:[cx0, cy0]};
+  /* the area the page shows, for the basemap, trail, names and locator */
+  const cs = [[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => inv(x, y)); G.vb = [Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[1])), Math.min(...cs.map(q => q[0])), Math.max(...cs.map(q => q[0]))];
+  return G; }
+/* the basemap behind the cells: tiles of the chosen service for the area the page shows, drawn into one picture, at a
+   zoom fine enough to print (about two tile pixels per point on the page) */
+let MMRT = 0; const PTRS = new Map();
+/* zoom the page's map by f, keeping the page point (qx, qy) still */
+function mmZoomAt(qx, qy, f){ const V = MM.view, G = mmGeo(), z2 = Math.max(.35, Math.min(12, V.z * f)), c = G.c0;
+  V.dx = qx - c[0] - z2 * (qx - c[0] - V.dx) / V.z; V.dy = qy - c[1] - z2 * (qy - c[1] - V.dy) / V.z; V.z = z2; }
+async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B || !B[1]){ MM.relief = null; return; }
+  const G = mmGeo(), vb = G.vb, zt0 = Math.min(B[3], Math.max(5, 10 + Math.ceil(Math.log2(Math.max(.01, G.s / .5)))));
+  let z = zt0; const span = zz => { const [ax, ay] = mmMerc(vb[2], vb[1], zz), [bx, by] = mmMerc(vb[3], vb[0], zz); return [Math.floor(ax / 256), Math.floor(ay / 256), Math.floor(bx / 256), Math.floor(by / 256)]; };
+  while (z > 5){ const [x0, y0, x1, y1] = span(z); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 90) break; z--; }
+  const [tx0, ty0, tx1, ty1] = span(z), key = [MM.base, MM.fade, z, tx0, ty0, tx1, ty1].join(','); if (MM.relief && MM.relief.key === key) return;
   const cv = document.createElement('canvas'); cv.width = (tx1 - tx0 + 1) * 256; cv.height = (ty1 - ty0 + 1) * 256; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, cv.width, cv.height);
-  const jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
-    jobs.push(fetch(TNMURL + 'USGSShadedReliefOnly/MapServer/tile/' + z + '/' + y + '/' + x, {mode:'cors', credentials:'omit'}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
+  const url = B[1](z), jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
+    jobs.push(fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), {mode:'cors', credentials:'omit', referrer:location.href}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
   await Promise.all(jobs);
-  /* fade it to a quiet paper tone, as in a printed atlas */
-  g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
-  g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(243,241,236,.55)'; g.fillRect(0, 0, cv.width, cv.height);
-  let url = ''; try { url = cv.toDataURL('image/jpeg', .82); } catch (x){ url = ''; }
-  MM.relief = {key, url, z, x:tx0 * 256, y:ty0 * 256, w:cv.width, h:cv.height}; }
+  if (MM.fade){ g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(243,241,236,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
+  let u = ''; try { u = cv.toDataURL('image/jpeg', .84); } catch (x){ u = ''; }
+  MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:cv.width, h:cv.height}; }
+function mmReliefSoon(){ clearTimeout(MMRT); MMRT = setTimeout(() => mmRelief().then(mmDraw), 350); }
 /* places to name: towns and summits close to the cells (within about 3 miles), spread along the trail rather than
    taken in alphabetical order, and kept apart on the page */
-function mmPlaces(G){ if (!PLACES || PLACES.st !== 'done') return []; const d = MM.data, out = [], min = 46 * G.k, L_ = D.levels[d.lv];
+function mmPlaces(G){ if (!PLACES || PLACES.st !== 'done') return []; const d = MM.data, out = [], min = 40 * G.k, L_ = D.levels[d.lv];
   const near = (la, lo) => { let best = 1e9, mi = 0; for (const x of d.cells){ const dy = x.ll[0] - la, dx = (x.ll[1] - lo) * Math.cos(la * Math.PI / 180), q = dy * dy + dx * dx; if (q < best){ best = q; mi = L_.mi ? L_.mi[x.c] : 0; } } return [Math.sqrt(best) * 69, mi]; };
   const pick = (kind, max) => { const cand = [];
-    for (const x of PLACES.items){ if ((x.k || '').toLowerCase() !== kind) continue; if (x.la < d.bb[0] || x.la > d.bb[1] || x.lo < d.bb[2] || x.lo > d.bb[3]) continue;
-      const [dist, mi] = near(x.la, x.lo); if (dist > 3) continue; const [px, py] = G.P(x.lo, x.la); if (px < 8 || py < 8 || px > G.W - 8 || py > G.H - 8) continue; cand.push({n:x.n, x:px, y:py, mi, dist, pk:kind === 'summit'}); }
+    for (const x of PLACES.items){ if ((x.k || '').toLowerCase() !== kind) continue; if (x.la < G.vb[0] || x.la > G.vb[1] || x.lo < G.vb[2] || x.lo > G.vb[3]) continue;
+      const [dist, mi] = near(x.la, x.lo); if (dist > (G.ptPerMile < 3 ? 4 : G.ptPerMile < 8 ? 3 : 2)) continue; const [px, py] = G.P(x.lo, x.la); if (px < 8 || py < 8 || px > G.W - 8 || py > G.H - 8) continue; cand.push({n:x.n, x:px, y:py, mi, dist, pk:kind === 'summit'}); }
     if (!cand.length) return; cand.sort((a, b) => a.mi - b.mi); const lo = cand[0].mi, hi = cand[cand.length - 1].mi;
     /* one candidate in each stretch of trail, the one closest to the trail */
     for (let i = 0; i < max; i++){ const a = lo + (hi - lo) * i / max, b2 = lo + (hi - lo) * (i + 1) / max + (i === max - 1 ? 1 : 0);
       const best = cand.filter(c => c.mi >= a && c.mi < b2 && !out.some(o => Math.hypot(o.x - c.x, o.y - c.y) < min)).sort((p, q) => p.dist - q.dist)[0]; if (best) out.push(best); } };
-  pick('populated place', 8); pick('summit', 4); return out; }
+  /* names depend on the scale: zoomed out, a few towns; closer in, more towns, then summits, then gaps */
+  const ppm = G.ptPerMile;
+  if (ppm < 3){ pick('populated place', 6); } else if (ppm < 8){ pick('populated place', 10); pick('summit', 4); } else { pick('populated place', 14); pick('summit', 8); pick('gap', 4); }
+  return out; }
 function mmWrap(text, n){ const out = []; let line = ''; String(text).split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > n){ if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
 function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = MM.on, nC = d.kind === 'num' ? d.legend.length : d.kind === 'find' ? 1 : d.legend.length;
   const cols = d.kind === 'cat' || MM.ramp === 'map' || d.kind === 'find' ? (d.kind === 'find' ? ['#3DA5C8'] : d.legend.map(x => x.col)) : mmRampN(MMRAMP[MM.ramp], nC);
@@ -4191,11 +4210,12 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     <radialGradient id="mmvig" cx="50%" cy="55%" r="75%"><stop offset="62%" stop-color="#F3F1EC" stop-opacity="0"/><stop offset="100%" stop-color="#F3F1EC" stop-opacity=".95"/></radialGradient>
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
-  const R = MM.relief; if (on.relief && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity=".9"/>`; }
+  const R = MM.relief; if (MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity=".9"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
-  if (on.glow) h += `<g filter="url(#mmblur)" opacity=".5">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
-  h += d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('');
-  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= d.bb[0] - .3 && p[0] <= d.bb[1] + .3 && p[1] >= d.bb[2] - .3 && p[1] <= d.bb[3] + .3); if (seg.length > 1) h += `<path d="M${seg.map(p => F(p[1], p[0])).join('L')}" fill="none" stroke="#3A3A36" stroke-width="${(1.1 * k / G.s).toFixed(3)}" stroke-linejoin="round" opacity=".8"/>`; });
+  if (on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
+  h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
+  if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter(p => p[1] >= G.vb[0] - .3 && p[1] <= G.vb[1] + .3 && p[0] >= G.vb[2] - .3 && p[0] <= G.vb[3] + .3); if (c.length > 1) h += `<path d="M${c.map(p => F(p[0], p[1])).join('L')}" fill="none" stroke="#9C9486" stroke-width="${(.9 * k / G.s).toFixed(3)}" stroke-dasharray="${(5 * k / G.s).toFixed(3)} ${(3 * k / G.s).toFixed(3)}" opacity=".8"/>`; });
+  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1) h += `<path d="M${seg.map(p => F(p[1], p[0])).join('L')}" fill="none" stroke="#3A3A36" stroke-width="${(1.1 * k / G.s).toFixed(3)}" stroke-linejoin="round" opacity=".8"/>`; });
   h += '</g>';
   /* class numbers, upright */
   if (on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
@@ -4204,36 +4224,44 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     : `<circle cx="${p.x}" cy="${p.y}" r="${1.8 * k}" fill="#fff" stroke="#55524C" stroke-width="${.8 * k}"/><text x="${p.x + 4 * k}" y="${p.y + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.5 * k}" fill="#3F3C37" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.2 * k}">${esc(p.n)}</text>`; });
   h += `<rect width="${W}" height="${H}" fill="url(#mmvig)"/></g>`;
   /* title block and legend */
-  const tx = MM.t === 'l' ? W * .66 : W * .07, ty = MM.t === 'l' ? H * .1 : H * .065;
+  const tx = mmWide() ? W * .66 : W * .07, ty = mmWide() ? H * .1 : H * .065;
   h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${13 * k}" fill="#3F3C37">${esc(v.kick)}</text>`;
-  mmWrap(v.ttl, MM.t === 'l' ? 26 : 20).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k}" font-family="Jost" font-weight="700" font-size="${28 * k}" fill="#2B2925">${esc(ln)}</text>`; });
-  const tl = mmWrap(v.ttl, MM.t === 'l' ? 26 : 20).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, MM.t === 'l' ? 46 : 44);
+  const room = (mmWide() ? W * .97 - tx : W * .42 - tx), nT = Math.max(10, Math.floor(room / (15 * k))), nS = Math.max(20, Math.floor(room / (5.6 * k))), nL = Math.max(30, Math.floor(room / (3.6 * k)));
+  mmWrap(v.ttl, nT).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k}" font-family="Jost" font-weight="700" font-size="${28 * k}" fill="#2B2925">${esc(ln)}</text>`; });
+  const tl = mmWrap(v.ttl, nT).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, nS);
   sl.forEach((ln, i) => { h += `<text x="${tx}" y="${sy + i * 14 * k}" font-family="Jost" font-weight="500" font-size="${11 * k}" fill="#7A766E">${esc(ln)}</text>`; });
   let ly = sy + (sl.length * 14 + 18) * k; const hr = 9 * k, hx = (cx, cy) => { let p = ''; for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i + Math.PI / 6; p += (i ? 'L' : 'M') + (cx + hr * Math.cos(a)).toFixed(1) + ',' + (cy + hr * Math.sin(a)).toFixed(1); } return p + 'Z'; };
   if (d.kind === 'num'){ const n = d.legend.length;
     h += `<text x="${tx}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[0] ? d.legend[0].name : '')}</text>`;
     cols.forEach((c, i) => { const cx = tx + 56 * k + i * 17 * k, cy = ly - (i % 2 ? 4 : 0) * k; h += `<path d="${hx(cx, cy)}" fill="${c}" stroke="#8C877D" stroke-width="${.6 * k}"/>` + (on.num ? `<text x="${cx}" y="${cy + 3.2 * k}" font-family="Jost" font-weight="600" font-size="${9 * k}" text-anchor="middle" fill="${dark(i) ? '#F3F1EC' : '#3D4535'}">${i + 1}</text>` : ''); });
     h += `<text x="${tx + 56 * k + n * 17 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[n - 1] ? d.legend[n - 1].name : '')}</text>`;
-    mmWrap(`${askLab(d.m)} per ${d.size} cell: ` + d.legend.map((x, i) => `${on.num ? i + 1 + ' ' : ''}${x.rng || x.name}`).join(', '), MM.t === 'l' ? 90 : 52).forEach((ln, i) => { h += `<text x="${tx}" y="${ly + (22 + i * 9) * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E">${esc(ln)}</text>`; ly += 0; });
+    mmWrap(`${askLab(d.m)} per ${d.size} cell: ` + d.legend.map((x, i) => `${on.num ? i + 1 + ' ' : ''}${x.rng || x.name}`).join(', '), nL).forEach((ln, i) => { h += `<text x="${tx}" y="${ly + (22 + i * 9) * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E">${esc(ln)}</text>`; ly += 0; });
     ly += (22 + 2 * 9) * k; }
   else { d.legend.slice(0, 9).forEach((x, i) => { const cy = ly + i * 14 * k; h += `<path d="${hx(tx + 8 * k, cy)}" fill="${cols[i]}" stroke="#8C877D" stroke-width="${.6 * k}" transform="translate(${tx + 8 * k},${cy}) scale(.7) translate(${-(tx + 8 * k)},${-cy})"/><text x="${tx + 20 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#3F3C37">${esc(x.name)}</text>`; });
     ly += Math.min(9, d.legend.length) * 14 * k; }
-  if (on.loc){ const lw = (MM.t === 'l' ? 120 : 92) * k, lh = lw * 1.15, lx = MM.t === 'l' ? W * .66 : W * .07, lyy = MM.t === 'l' ? H * .6 : Math.max(ly + 8 * k, H * .3);
-    const lo0 = -85.2, lo1 = -67.2, la0 = 33.9, la1 = 46.8, px = lo => lx + (lo - lo0) / (lo1 - lo0) * lw, py = la => lyy + (la1 - la) / (la1 - la0) * lh;
-    h += `<rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}" fill="#E7E4DD" stroke="#CFC9BE" stroke-width="${.6 * k}"/>`;
-    (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 6 === 0 || i === l.length - 1).map(p => px(p[1]).toFixed(1) + ',' + py(p[0]).toFixed(1)).join('L')}" fill="none" stroke="#7C786F" stroke-width="${1.4 * k}"/>`; });
-    h += `<rect x="${px(d.bb[2])}" y="${py(d.bb[1])}" width="${Math.max(3 * k, px(d.bb[3]) - px(d.bb[2]))}" height="${Math.max(3 * k, py(d.bb[0]) - py(d.bb[1]))}" fill="none" stroke="#2B2925" stroke-width="${1.2 * k}"/>`;
+  /* the inset: the whole trail with its state lines, the area on the page boxed, and its own scale */
+  if (on.loc){ const lw = (mmWide() ? 120 : 92) * k, lh = lw * 1.15, lx = mmWide() ? W * .66 : W * .07, lyy = mmWide() ? H * .58 : Math.max(ly + 8 * k, H * .3);
+    const lo0 = -85.6, lo1 = -66.8, la0 = 33.6, la1 = 47.1, [mx0, my0] = mmMerc(lo0, la1, 4), [mx1, my1] = mmMerc(lo1, la0, 4), sc = Math.min(lw / (mx1 - mx0), lh / (my1 - my0));
+    const ox2 = lx + (lw - (mx1 - mx0) * sc) / 2, oy2 = lyy + (lh - (my1 - my0) * sc) / 2, IP = (lo, la) => { const [x, y] = mmMerc(lo, la, 4); return [ox2 + (x - mx0) * sc, oy2 + (y - my0) * sc]; };
+    h += `<clipPath id="mmlocclip"><rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}"/></clipPath><rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}" fill="#E7E4DD" stroke="#CFC9BE" stroke-width="${.6 * k}"/><g clip-path="url(#mmlocclip)">`;
+    if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter((p, i, a) => i % 4 === 0 || i === a.length - 1); h += `<path d="M${c.map(p => IP(p[0], p[1]).map(n => n.toFixed(1)).join(',')).join('L')}" fill="none" stroke="#A39B8D" stroke-width="${.5 * k}"/>`; });
+    (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 6 === 0 || i === l.length - 1).map(p => IP(p[1], p[0]).map(n => n.toFixed(1)).join(',')).join('L')}" fill="none" stroke="#5E5A52" stroke-width="${1.3 * k}"/>`; });
+    const vb = [Math.max(G.vb[0], la0), Math.min(G.vb[1], la1), Math.max(G.vb[2], lo0), Math.min(G.vb[3], lo1)], [ax, ay] = IP(vb[2], vb[1]), [bx2, by2] = IP(vb[3], vb[0]);
+    h += `<rect x="${ax}" y="${ay}" width="${Math.max(3 * k, bx2 - ax)}" height="${Math.max(3 * k, by2 - ay)}" fill="none" stroke="#2B2925" stroke-width="${1.2 * k}"/></g>`;
+    /* inset scale: 200 miles at the trail's middle latitude */
+    const [s1] = IP(-80, 40), [s2] = IP(-80 + 200 / (69.17 * Math.cos(40 * Math.PI / 180)), 40), sl2 = s2 - s1, sx = lx + 6 * k, sy2 = lyy + lh - 7 * k;
+    h += `<path d="M${sx},${sy2}h${sl2}M${sx},${sy2 - 3 * k}v${3 * k}M${sx + sl2},${sy2 - 3 * k}v${3 * k}" stroke="#4A4A46" stroke-width="${.7 * k}" fill="none"/><text x="${sx + sl2 + 3 * k}" y="${sy2 + 1 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6 * k}" fill="#4A4A46">200 mi</text>`;
     h += `<text x="${lx + lw / 2}" y="${lyy + lh + 10 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E" text-anchor="middle">Area shown on the A.T.</text>`; }
-  const bx = MM.t === 'l' ? W * .66 : W * .07, by = H - 52 * k;
-  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (MM.t === 'l' ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x >= want * .6) || 100, len = mi * G.ptPerMile;
+  const bx = mmWide() ? W * .66 : W * .07, by = H - 52 * k;
+  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x >= want * .6) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi} ${mi === 1 ? 'mile' : 'miles'}</text></g>`;
     h += `<g transform="translate(${bx + len + 40 * k},${by - 8 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
   const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
-  [`Made with ACT – Appalachian Conservation Tool · act.atconservation.com`, `${d.size} NatureServe hexagons${d.ext === 'huc' ? ' in the HUC10 watersheds' : ' along the A.T. corridor'}${d.where ? ' · ' + d.where : ''}${run}`, `Basemap: USGS The National Map shaded relief · A.T. centerline, NPS – APPA · ${MMT[MM.t].name} page`]
+  [`Made with ACT – Appalachian Conservation Tool · act.atconservation.com`, `${d.size} NatureServe hexagons${d.ext === 'huc' ? ' in the HUC10 watersheds' : ' along the A.T. corridor'}${d.where ? ' · ' + d.where : ''}${run}`, `${MMBASE[MM.base][2] ? MMBASE[MM.base][2] + ' · ' : ''}A.T. centerline, NPS – APPA · ${MMT[MM.t].name} ${mmWide() ? 'landscape' : 'portrait'} page`]
     .forEach((ln, i) => { h += `<text x="${bx}" y="${H - 31 * k + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`; });
   /* notes with leader arrows */
-  MM.notes.forEach((n, i) => { const [x, y] = G.P(n.lon, n.lat), w = (MM.t === 'l' ? 210 : 170) * k, lines = mmWrap(n.text, MM.t === 'l' ? 40 : 34), lh2 = 10.5 * k, bh = lines.length * lh2 + 10 * k, ps = n.pos[MM.t], bx2 = ps[0] * W, by2 = ps[1] * H;
+  MM.notes.forEach((n, i) => { const [x, y] = G.P(n.lon, n.lat), w = (mmWide() ? 210 : 170) * k, lines = mmWrap(n.text, mmWide() ? 40 : 34), lh2 = 10.5 * k, bh = lines.length * lh2 + 10 * k, ps = n.pos[MM.t], bx2 = ps[0] * W, by2 = ps[1] * H;
     const sx = bx2 + (x > bx2 + w / 2 ? w : 0), sy = by2 + bh / 2, mx = (sx + x) / 2, my = Math.min(sy, y) - 18 * k;
     h += `<g class="mmnt" data-n="${i}" style="cursor:move"><path d="M${sx},${sy}Q${mx},${my} ${x},${y}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}" marker-end="url(#mmarw)"/><rect x="${bx2}" y="${by2}" width="${w}" height="${bh}" fill="#FBFAF7" fill-opacity=".94" stroke="#D8D2C7" stroke-width="${.5 * k}"/>` +
       lines.map((ln, j) => `<text x="${bx2 + 6 * k}" y="${by2 + 13 * k + j * lh2}" font-family="Source Serif 4" font-size="${8.6 * k}" fill="#2B2925">${esc(ln)}</text>`).join('') + '</g>'; });
@@ -4243,10 +4271,10 @@ function mmDraw(){ if (!MM.data) return; const desk = $('#mmdesk'), t = MMT[MM.t
   svg.style.width = Math.max(50, t.W * sc) + 'px'; svg.style.height = Math.max(50, t.H * sc) + 'px'; svg.classList.toggle('placing', MM.placing);
   $('#mmnotes').innerHTML = MM.notes.map((n, i) => `<div class="mmnote"><input type="text" data-mnt="${i}" value="${esc(n.text)}" aria-label="Note ${i + 1}"><button type="button" data-mnd="${i}" aria-label="Remove note ${i + 1}">×</button></div>`).join(''); }
 async function mmOpen(){ closeTools(); MM.data = mmGather();
-  if (!MM.data.cells.length){ alert0('Nothing to map in this view. Pick a measure, or move the map to cells with data.'); return; }
+  if (!MM.data.vis.length){ alert0('Nothing to map in this view. Pick a measure, or move the map to cells with data.'); return; }
   const d = MM.data; MM.text = {kick:'Appalachian National Scenic Trail', ttl:d.title, sub:[d.sub, d.where].filter(Boolean).join(' · ')};
   $('#mmkick').value = MM.text.kick; $('#mmttl').value = MM.text.ttl; $('#mmsub').value = MM.text.sub;
-  $('#mmwhat').textContent = `${d.title} · ${d.cells.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`;
+  MM.view = {z:1, dx:0, dy:0}; $('#mmwhat').textContent = `${d.title} · ${d.vis.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`;
   if (!document.getElementById('mmfontlink')){ const l = document.createElement('link'); l.id = 'mmfontlink'; l.rel = 'stylesheet'; l.href = MMFONTCSS; document.head.appendChild(l); }
   placesLoad(); document.body.classList.add('mmon'); $('#mm').hidden = false; mmDraw(); setTimeout(() => $('#mmback').focus(), 30);
   mmRelief().then(mmDraw); const w = setInterval(() => { if (PLACES && PLACES.st === 'done'){ clearInterval(w); mmDraw(); } }, 500); setTimeout(() => clearInterval(w), 15000);
@@ -4260,7 +4288,7 @@ async function mmFonts(){ if (MM.fonts != null) return; try {
   for (const b of blocks){ const url = (b.match(/url\(([^)]+)\)/) || [])[1]; if (!url) continue; const buf = await (await fetch(url)).arrayBuffer(); let s = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
     out.push('@font-face' + b.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${btoa(s)})`).replace(/unicode-range:[^;]+;/, '')); }
   MM.fonts = out.join('\n'); } catch (x){ MM.fonts = ''; } }
-async function mmJPG(){ const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
+async function mmJPG(){ clearTimeout(MMRT); const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
   alert0(`Making a ${t.name} JPG at ${dpi} dpi…`); await mmFonts(); await mmRelief();
   const svg = mmSVG(true), url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'})), im = new Image();
   im.onload = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
@@ -4277,24 +4305,39 @@ const DOCTITLE = document.title;
 { const mm = $('#mm');
   $('#mmback').onclick = mmClose;
   mm.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.mmt){ MM.t = b.dataset.mmt; mm.querySelectorAll('[data-mmt]').forEach(x => x.setAttribute('aria-pressed', x === b)); mmDraw(); }
+    if (b.dataset.mmt){ MM.t = b.dataset.mmt; mm.querySelectorAll('[data-mmt]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.view = {z:1, dx:0, dy:0}; mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mmr){ MM.ramp = b.dataset.mmr; mm.querySelectorAll('[data-mmr]').forEach(x => x.setAttribute('aria-pressed', x === b)); mmDraw(); }
     else if (b.dataset.mmg){ const k = b.dataset.mmg; MM.on[k] = !MM.on[k]; b.setAttribute('aria-checked', MM.on[k]); mmDraw(); }
-    else if (b.dataset.mmturn){ MM.turn = !MM.turn; b.setAttribute('aria-checked', MM.turn); mmDraw(); }
+    else if (b.dataset.mmturn){ MM.turn = !MM.turn; b.setAttribute('aria-checked', MM.turn); MM.view = {z:1, dx:0, dy:0}; mmDraw(); mmReliefSoon(); }
+    else if (b.dataset.mmbase){ MM.base = b.dataset.mmbase; mm.querySelectorAll('[data-mmbase]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.relief = null; mmDraw(); mmReliefSoon(); }
+    else if (b.dataset.mmfade){ MM.fade = !MM.fade; b.setAttribute('aria-checked', MM.fade); MM.relief = null; mmReliefSoon(); }
+    else if (b.dataset.mmz){ const f = b.dataset.mmz === 'in' ? 1.35 : b.dataset.mmz === 'out' ? 1 / 1.35 : 0; if (!f) MM.view = {z:1, dx:0, dy:0}; else { const G = mmGeo(); mmZoomAt(G.c0[0], G.c0[1], f); } mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mnd){ MM.notes.splice(+b.dataset.mnd, 1); mmDraw(); }
     else if (b.id === 'mmaddn'){ MM.placing = !MM.placing; b.setAttribute('aria-pressed', MM.placing); b.textContent = MM.placing ? 'Now tap the map where it points' : '+ Add a note'; mmDraw(); }
     else if (b.id === 'mmjpg') mmJPG(); else if (b.id === 'mmpdf') mmPDF(); });
+  $('#mmop').addEventListener('input', e => { MM.op = +e.target.value / 100; $('#mmopv').textContent = e.target.value + '%'; mmDraw(); });
   ['mmkick', 'mmttl', 'mmsub'].forEach(id => $('#' + id).addEventListener('input', e => { MM.text[{mmkick:'kick', mmttl:'ttl', mmsub:'sub'}[id]] = e.target.value; mmDraw(); }));
   $('#mmnotes').addEventListener('input', e => { const i = e.target.dataset.mnt; if (i == null) return; MM.notes[+i].text = e.target.value; const pos = e.target.selectionStart; mmDraw(); const el = document.querySelector(`[data-mnt="${i}"]`); el.focus(); el.setSelectionRange(pos, pos); });
   const pt = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
   let drag = null;
   $('#mmpage').addEventListener('pointerdown', e => { const svg = $('#mmsvg'); if (!svg) return; const G = mmGeo(), q = pt(svg, e);
     if (MM.placing){ const [lon, lat] = G.inv(q.x, q.y), ps = [Math.min(.7, Math.max(.03, q.x / G.W + .08)), Math.min(.86, Math.max(.2, q.y / G.H - .1))];
-      MM.notes.push({lat, lon, pos:{p:ps.slice(), l:ps.slice(), x:ps.slice()}, text:'Write your note'}); MM.placing = false; const b = $('#mmaddn'); b.setAttribute('aria-pressed', false); b.textContent = '+ Add a note'; mmDraw();
+      MM.notes.push({lat, lon, pos:{p:ps.slice(), L:ps.slice(), l:ps.slice()}, text:'Write your note'}); MM.placing = false; const b = $('#mmaddn'); b.setAttribute('aria-pressed', false); b.textContent = '+ Add a note'; mmDraw();
       const el = document.querySelector(`[data-mnt="${MM.notes.length - 1}"]`); el.focus(); el.select(); return; }
-    const g = e.target.closest('.mmnt'); if (!g) return; const n = MM.notes[+g.dataset.n]; drag = {n, dx:q.x / G.W - n.pos[MM.t][0], dy:q.y / G.H - n.pos[MM.t][1]}; $('#mmpage').setPointerCapture(e.pointerId); e.preventDefault(); });
-  $('#mmpage').addEventListener('pointermove', e => { if (!drag) return; const G = mmGeo(), q = pt($('#mmsvg'), e); drag.n.pos[MM.t] = [Math.max(0, Math.min(.85, q.x / G.W - drag.dx)), Math.max(0, Math.min(.92, q.y / G.H - drag.dy))]; mmDraw(); });
-  addEventListener('pointerup', () => { drag = null; });
+    const g = e.target.closest('.mmnt'); $('#mmpage').setPointerCapture(e.pointerId); e.preventDefault();
+    if (g){ const n = MM.notes[+g.dataset.n]; drag = {n, dx:q.x / G.W - n.pos[MM.t][0], dy:q.y / G.H - n.pos[MM.t][1]}; return; }
+    /* anywhere else: drag to move the map, two fingers to zoom */
+    PTRS.set(e.pointerId, q); drag = {pan:true, last:q, d0:null}; });
+  $('#mmpage').addEventListener('pointermove', e => { if (!drag) return; const G = mmGeo(), q = pt($('#mmsvg'), e);
+    if (!drag.pan){ drag.n.pos[MM.t] = [Math.max(0, Math.min(.85, q.x / G.W - drag.dx)), Math.max(0, Math.min(.92, q.y / G.H - drag.dy))]; mmDraw(); return; }
+    PTRS.set(e.pointerId, q);
+    if (PTRS.size >= 2){ const [p1, p2] = [...PTRS.values()], dist = Math.hypot(p1.x - p2.x, p1.y - p2.y), mid = {x:(p1.x + p2.x) / 2, y:(p1.y + p2.y) / 2};
+      if (drag.d0){ mmZoomAt(mid.x, mid.y, dist / drag.d0); MM.view.dx += mid.x - drag.mid.x; MM.view.dy += mid.y - drag.mid.y; } drag.d0 = dist; drag.mid = mid; }
+    else { MM.view.dx += q.x - drag.last.x; MM.view.dy += q.y - drag.last.y; drag.last = q; }
+    mmDraw(); });
+  const up = e => { PTRS.delete(e.pointerId); if (drag && drag.pan){ if (PTRS.size === 1){ drag.last = [...PTRS.values()][0]; drag.d0 = null; return; } if (!PTRS.size){ drag = null; mmReliefSoon(); } } else drag = null; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  $('#mmpage').addEventListener('wheel', e => { const svg = $('#mmsvg'); if (!svg) return; e.preventDefault(); const q = pt(svg, e); mmZoomAt(q.x, q.y, Math.exp(-e.deltaY * .0015)); mmDraw(); mmReliefSoon(); }, {passive:false});
   new ResizeObserver(() => { if (!mm.hidden) mmDraw(); }).observe($('#mmdesk'));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mm.hidden && !MM.placing) mmClose(); });
   $('#mmbtn').onclick = mmOpen;
