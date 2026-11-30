@@ -4352,7 +4352,9 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     h += `<path d="M${lx},${sy2}h${sl2}M${lx},${sy2 - 3 * k}v${3 * k}M${lx + sl2},${sy2 - 3 * k}v${3 * k}" stroke="#7A776F" stroke-width="${.7 * k}" fill="none"/><text x="${lx}" y="${sy2 + 9 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#7A776F">200 miles</text>`;
     ly = Math.max(ly, sy2 + 9 * k); }
   /* the panel ends with the words: from the top to just under the legend or the locator, not down the page */
-  h = h.replace('@@PANEL@@', `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${(ly + 16 * k - H * .03).toFixed(1)}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`);
+  /* landscape: one panel down the whole right side, past the page edges so only its left edge is soft; portrait: it ends with the words */
+  h = h.replace('@@PANEL@@', mmWide() ? `<rect x="${px0}" y="${-20 * k}" width="${W - px0 + 20 * k}" height="${H + 40 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`
+    : `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${(ly + 16 * k - H * .03).toFixed(1)}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`);
   const bx = mmWide() ? W * .765 : W * .07;
   /* the credits, wrapped to the room beside them; the scale bar sits above however many lines they take */
   const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
@@ -4361,7 +4363,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5) * k, by = cy0 - (crl.length ? 24 : 6) * k;
   const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
-  h += `<rect x="${px0}" y="${by - 26 * k}" width="${pw0}" height="${H - by + 18 * k}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`;
+  if (!mmWide()) h += `<rect x="${px0}" y="${by - 26 * k}" width="${pw0}" height="${H - by + 18 * k}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`;
   if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi}</text><text x="${bx + len + 5 * k}" y="${by + 2.4 * k}">${mi === 1 ? 'mile' : 'miles'}</text></g>`;
