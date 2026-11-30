@@ -4070,7 +4070,7 @@ function fcEditDraw(){ const key = FC.key, m = askM(key), kind = fcKind(m), B = 
   else { const L = fcClasses(m, clv), cnt = new Array(L.length).fill(0); B.cells.forEach(c => { const i = fcClass(m, clv, askVal(m, lv, c)); if (i >= 0) cnt[i]++; });
     opts = L.map(x => ({id:x.i, name:x.name, sub:x.rng, col:x.col, n:cnt[x.i]})); }
   const would = cur.size ? B.cells.filter(c => askTest(fcCond(), lv, c)).length : null;
-  const help = (kind === 'cls' ? `Classes of ${LV[clv].name} cells, in the map legend's colours. Pick one or more.` : kind === 'yes' ? 'Pick one.' : 'Pick one or more.') + ' Counts are 1 sq mi cells.';
+  const help = (kind === 'cls' ? `Classes of ${LV[clv].name} cells, in the map legend's colors. Pick one or more.` : kind === 'yes' ? 'Pick one.' : 'Pick one or more.') + ' Counts are 1 sq mi cells.';
   $('#fcedit').innerHTML = `<div class="fchd"><b>${esc(askLab(m))}</b><p>${esc(m.q.title)}</p><p>${help}</p></div><div class="fcch" role="group" aria-label="${esc(askLab(m))}">` +
     opts.map(o => `<button type="button" class="fcc${cur.has(o.id) ? ' on' : ''}" data-fv="${esc(o.id)}" aria-pressed="${cur.has(o.id)}"><span class="fcbx"></span>${o.col ? `<span class="fcsw" style="background:${o.col}"></span>` : ''}<span class="fcnm">${esc(o.name)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><small class="fcn">${fmt(o.n, 0)} ${o.n === 1 ? 'cell' : 'cells'}</small></button>`).join('') +
     (opts.length ? '' : '<p class="fcempty">No cells with this measure match the other filters.</p>') +
@@ -4122,7 +4122,7 @@ const mmWide = () => !!MMT[MM.t].wide;
 const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery', 16], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
-const MM = {t:'p', ramp:'sage', turn:true, base:'relief', fade:'gray', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{num:true, glow:true, trail:true, towns:true, loc:true, scale:true}, notes:[], placing:false, data:null, relief:null, fonts:null};
+const MM = {t:'p', ramp:'sage', turn:true, base:'relief', fade:'gray', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
 const mmZ = 0;
 const mmMerc = (lon, lat, z) => { const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * n, (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
 const mmLon = (x, z) => x / (256 * 2 ** z) * 360 - 180, mmLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(.5 * (Math.exp(n) - Math.exp(-n))); };
@@ -4162,7 +4162,7 @@ async function mmLayerLoad(id){ const l = LIVE.find(x => x.id === id); if (!l) r
 function mmLayersLoad(){ return Promise.all([...MM.lay].map(mmLayerLoad)); }
 function mmLayersSoon(){ clearTimeout(MMLT); MMLT = setTimeout(() => { ['sidetrails', 'lands'].forEach(id => { if (MM.lay.has(id) && MM.lf[id]) MM.lf[id].key = ''; }); mmLayersLoad().then(mmDraw); }, 450); }
 /* drawn on the page: areas and lines in the map's Mercator group; points upright, on top */
-function mmLayerSVG(G, F, pass){ let h = ''; const k = G.k, w = n => (n * k / G.s).toFixed(3), vb = G.vb, inV = (lo, la) => la >= vb[0] - .05 && la <= vb[1] + .05 && lo >= vb[2] - .05 && lo <= vb[3] + .05;
+function mmLayerSVG(G, F, pass){ let h = ''; const LB = [], k = G.k, w = n => (n * k / G.s).toFixed(3), vb = G.vb, inV = (lo, la) => la >= vb[0] - .05 && la <= vb[1] + .05 && lo >= vb[2] - .05 && lo <= vb[3] + .05;
   MMLAY.forEach(id => { if (!MM.lay.has(id) || !MM.lf[id]) return; const l = LIVE.find(x => x.id === id), fs = MM.lf[id].f || [];
     if (pass === 'area' && l.type === 'poly') fs.forEach(f => { const g = f.geometry; if (!g) return; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       const p = f.properties || {}, col = id === 'mland' ? (MLCOL[p.Type] || '#B5A33A') : (LANDMAP.get(p.LEGEND3) || [0, 0, '#9AA7B5'])[2];
@@ -4170,7 +4170,20 @@ function mmLayerSVG(G, F, pass){ let h = ''; const k = G.k, w = n => (n * k / G.
     if (pass === 'area' && l.type === 'line') fs.forEach(f => { const g = f.geometry; if (!g) return; const ls = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       ls.forEach(c => { if (!c.some(([lo, la]) => inV(lo, la))) return; h += `<path d="M${c.map(([lo, la]) => F(lo, la)).join('L')}" fill="none" stroke="#2F7FC1" stroke-width="${w(.8)}" stroke-dasharray="${w(2.5)} ${w(1.5)}"/>`; }); });
     if (pass === 'pt' && l.type === 'pt'){ let n = 0; const r = 3.4 * k; fs.forEach(f => { if (n > 800) return; const [lo, la] = f.geometry.coordinates; if (!inV(lo, la)) return; const [x, y] = G.P(lo, la); if (x < 0 || y < 0 || x > G.W || y > G.H) return; n++;
-      h += `<g transform="translate(${(x - r).toFixed(1)},${(y - r).toFixed(1)}) scale(${(2 * r / 16).toFixed(3)})" color="${l.color}"><circle cx="8" cy="8" r="8" fill="${l.color}" stroke="#fff" stroke-width="1.4"/>${GLYPH[id] || ''}</g>`; }); } });
+      h += `<g transform="translate(${(x - r).toFixed(1)},${(y - r).toFixed(1)}) scale(${(2 * r / 16).toFixed(3)})" color="${l.color}"><circle cx="8" cy="8" r="8" fill="${l.color}" stroke="#fff" stroke-width="1.4"/>${GLYPH[id] || ''}</g>`;
+      if (MM.on.lab) LB.push({n:featName(l, f.properties || {}), x:x + r + 2 * k, y:y + 2.6 * k, fs:6.6 * k, col:l.color, pt:1}); }); }
+    /* names of areas and side trails: once each, at the middle of the biggest piece on the page */
+    if (pass === 'pt' && MM.on.lab && l.type !== 'pt'){ const best = new Map();
+      fs.forEach(f => { const g = f.geometry, p = f.properties || {}; if (!g) return; const n = id === 'lands' ? tcase(p.NAME) : featName(l, p); if (!n) return;
+        const parts = l.type === 'poly' ? (g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(q => q[0]) : []) : (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []);
+        parts.forEach(c => { if (!c || c.length < 2) return; const q = c.map(([lo, la]) => G.P(lo, la)), xs = q.map(v => v[0]), ys = q.map(v => v[1]), sz = (Math.max(...xs) - Math.min(...xs)) + (Math.max(...ys) - Math.min(...ys));
+          const at = l.type === 'poly' ? [xs.reduce((a, v) => a + v, 0) / xs.length, ys.reduce((a, v) => a + v, 0) / ys.length] : q[Math.floor(q.length / 2)];
+          if (at[0] < 0 || at[1] < 0 || at[0] > G.W || at[1] > G.H || sz < 14 * k) return; const o = best.get(n); if (!o || sz > o.sz) best.set(n, {sz, at}); }); });
+      [...best].sort((a, b) => b[1].sz - a[1].sz).slice(0, 60).forEach(([n, o]) => LB.push({n, x:o.at[0], y:o.at[1], fs:(l.type === 'line' ? 6.2 : 6.8) * k, col:id === 'lands' ? '#33465C' : id === 'mland' ? '#5E5419' : '#1F5E8F', mid:1, it:l.type === 'line'})); } });
+  /* draw the names, skipping any that would sit on one already placed */
+  if (pass === 'pt' && LB.length){ const box = [], hit = b => box.some(a => b[0] < a[2] && b[2] > a[0] && b[1] < a[3] && b[3] > a[1]);
+    LB.filter(b => b.n).forEach(b => { const w = b.n.length * b.fs * .5, x0 = b.mid ? b.x - w / 2 : b.x, bb = [x0 - 1, b.y - b.fs, x0 + w + 1, b.y + b.fs * .3]; if (hit(bb) || bb[2] > G.W || bb[0] < 0) return; box.push(bb);
+      h += `<text x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" font-family="Atkinson Hyperlegible Next" font-size="${b.fs.toFixed(1)}"${b.mid ? ' text-anchor="middle"' : ''}${b.it ? ' font-style="italic"' : ''}${b.pt ? '' : ' font-weight="600"'} fill="${b.col}" paint-order="stroke" stroke="#FBFAF7" stroke-width="${(2 * k).toFixed(1)}" stroke-linejoin="round">${esc(b.n)}</text>`; }); }
   return h; }
 /* the page's geometry: every map point goes Mercator pixels -> turned -> scaled into the map box */
 function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
@@ -4271,7 +4284,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* a straight fade along the edges (a round one showed as an egg-shaped halo over imagery) */
   const fw = Math.min(W, H) * .045; h += `<rect width="${fw}" height="${H}" fill="url(#mmfl)"/><rect x="${W - fw}" width="${fw}" height="${H}" fill="url(#mmfr)"/><rect width="${W}" height="${fw}" fill="url(#mmft)"/><rect y="${H - fw}" width="${W}" height="${fw}" fill="url(#mmfb)"/></g>`;
   /* the words sit on a soft paper panel so they read over any basemap */
-  { const px0 = mmWide() ? W * .64 : W * .045, pw0 = mmWide() ? W * .345 : W * .37; h += `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${H * .94}" rx="${8 * k}" fill="#F3F1EC" opacity="${MM.base === 'none' ? 0 : MM.fade === 'full' ? .82 : .45}" filter="url(#mmsoft)"/>`; }
+  const px0 = mmWide() ? W * .64 : W * .045, pw0 = mmWide() ? W * .345 : W * .37, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .82 : .45; h += '@@PANEL@@';
   /* title block and legend */
   const tx = mmWide() ? W * .66 : W * .07, ty = mmWide() ? H * .1 : H * .065;
   h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${13 * k}" fill="#3F3C37">${esc(v.kick)}</text>`;
@@ -4305,8 +4318,12 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     h += '</g>';
     const [s1] = IP(-78, 40), [s2] = IP(-78 + 200 / (69.17 * Math.cos(40 * Math.PI / 180)), 40), sl2 = s2 - s1, sy2 = lyy + lh + 9 * k;
     h += `<path d="M${lx},${sy2}h${sl2}M${lx},${sy2 - 3 * k}v${3 * k}M${lx + sl2},${sy2 - 3 * k}v${3 * k}" stroke="#4A4A46" stroke-width="${.7 * k}" fill="none"/><text x="${lx + sl2 + 4 * k}" y="${sy2 + 1 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#4A4A46">200 miles</text>`;
-    h += `<text x="${lx}" y="${sy2 + 11 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.6 * k}" fill="#7A766E">${bw * bh < lw * lh * .55 ? 'Area shown, on the whole A.T.' : 'The whole A.T.'}</text>`; }
+    h += `<text x="${lx}" y="${sy2 + 11 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.6 * k}" fill="#7A766E">${bw * bh < lw * lh * .55 ? 'Area shown, on the whole A.T.' : 'The whole A.T.'}</text>`; ly = Math.max(ly, sy2 + 11 * k); }
+  /* the panel ends with the words: from the top to just under the legend or the locator, not down the page */
+  h = h.replace('@@PANEL@@', `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${(ly + 16 * k - H * .03).toFixed(1)}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`);
   const bx = mmWide() ? W * .66 : W * .07, by = H - 52 * k;
+  /* a small panel of its own behind the scale bar and credits */
+  h += `<rect x="${px0}" y="${by - 26 * k}" width="${pw0}" height="${H - by + 18 * k}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`;
   if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x >= want * .6) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi} ${mi === 1 ? 'mile' : 'miles'}</text></g>`;
