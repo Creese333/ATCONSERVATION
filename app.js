@@ -4192,7 +4192,7 @@ function mmLayerSVG(G, F, pass){ let h = ''; const LB = [], k = G.k, w = n => (n
   return h; }
 /* the page's geometry: every map point goes Mercator pixels -> turned -> scaled into the map box */
 function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
-  const box = mmWide() ? {x:W * .03, y:H * .08, w:W * .7, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
+  const box = mmWide() ? {x:W * .03, y:H * .08, w:W * .74, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
   const z = 10, pts = d.vis.length ? d.vis.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
   const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
   /* turned to whatever angle lets the cells fill the map box most: a long section on a near-square box goes corner to corner
@@ -4267,7 +4267,7 @@ function mmPlaces(G){ const L = mmPlaceList(); if (!L) return []; const out = []
   /* cities go first, biggest first; zoomed far out, only the bigger ones */
   const tiers = ppm < 1.5 ? ['city', 'mark'] : ppm < 4 ? ['city', 'mark', 'town'] : ['mark', 'town', 'summit', 'city'], minPop = ppm < .6 ? 40 : ppm < 1.5 ? 25 : 0;
   tiers.forEach(tier => L.forEach(x => { if (x.tier !== tier || (tier === 'city' && x.pop < minPop)) return; if (x.la < G.vb[0] || x.la > G.vb[1] || x.lo < G.vb[2] || x.lo > G.vb[3]) return;
-    const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (mmWide() ? px + (x.n.length * 4.6 + 8) * G.k > G.W * .75 : px < G.W * .42 && (py < G.H * .6 || py > G.H - 80 * G.k)) return;   /* not under the title and legend */ if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
+    const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (mmWide() ? px + (x.n.length * 4.6 + 8) * G.k > G.W * .775 : px < G.W * .42 && (py < G.H * .6 || py > G.H - 80 * G.k)) return;   /* not under the title and legend */ if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
     out.push({n:x.n, x:px, y:py, pk:tier === 'summit', mk:tier === 'mark', big:tier === 'city'}); }));
   return out; }
 function mmWrap(text, n){ const out = []; let line = ''; String(text).split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > n){ if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
@@ -4304,13 +4304,14 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* a straight fade along the edges (a round one showed as an egg-shaped halo over imagery) */
   const fw = Math.min(W, H) * .045; h += `<rect width="${fw}" height="${H}" fill="url(#mmfl)"/><rect x="${W - fw}" width="${fw}" height="${H}" fill="url(#mmfr)"/><rect width="${W}" height="${fw}" fill="url(#mmft)"/><rect y="${H - fw}" width="${W}" height="${fw}" fill="url(#mmfb)"/></g>`;
   /* the words sit on a soft paper panel so they read over any basemap */
-  const px0 = mmWide() ? W * .75 : W * .012, pw0 = mmWide() ? W * .24 : W * .385, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .5 : .3; h += '@@PANEL@@';
+  const px0 = mmWide() ? W * .775 : W * .045, pw0 = mmWide() ? W * .225 : W * .37, pop = MM.base === 'none' ? 0 : MM.fade === 'full' ? .5 : .3; h += '@@PANEL@@';
   /* title block and legend */
-  const tx = mmWide() ? W * .765 : W * .04, ty = mmWide() ? H * .1 : H * .065;
-  h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${13 * k}" fill="#3F3C37">${esc(v.kick)}</text>`;
-  const room = (mmWide() ? W * .97 - tx : W * .38 - tx), nT = Math.max(10, Math.floor(room / (15 * k))), nS = Math.max(20, Math.floor(room / (5.6 * k))), nL = Math.max(30, Math.floor(room / (3.6 * k)));
-  mmWrap(v.ttl, nT).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k}" font-family="Jost" font-weight="700" font-size="${28 * k}" fill="#2B2925">${esc(ln)}</text>`; });
-  const tl = mmWrap(v.ttl, nT).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, nS);
+  const tx = mmWide() ? W * .79 : W * .07, ty = mmWide() ? H * .1 : H * .065;
+  h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${(Math.max(8, Math.min(13, (mmWide() ? W * .975 - tx : W * .42 - tx) / k / (String(v.kick).length * .5))) * k).toFixed(1)}" fill="#3F3C37">${esc(v.kick)}</text>`;
+  const room = (mmWide() ? W * .975 - tx : W * .42 - tx), nT = Math.max(10, Math.floor(room / (15 * k))), nS = Math.max(20, Math.floor(room / (5.6 * k))), nL = Math.max(30, Math.floor(room / (3.6 * k)));
+  const tf = Math.min(1, room / (Math.max(...String(v.ttl).split(/\s+/).map(w => w.length)) * .6 * 28 * k));   /* smaller if a word would not fit */
+  mmWrap(v.ttl, Math.max(nT, Math.floor(nT / tf))).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k * tf}" font-family="Jost" font-weight="700" font-size="${28 * k * tf}" fill="#2B2925">${esc(ln)}</text>`; });
+  const tl = mmWrap(v.ttl, Math.max(nT, Math.floor(nT / tf))).length - 1, sy = ty + (30 + tl * 30) * k * tf + 20 * k, sl = mmWrap(v.sub, nS);
   sl.forEach((ln, i) => { h += `<text x="${tx}" y="${sy + i * 14 * k}" font-family="Jost" font-weight="500" font-size="${11 * k}" fill="#7A766E">${esc(ln)}</text>`; });
   let ly = sy + (sl.length * 14 + 18) * k; const hr = 9 * k, hx = (cx, cy) => { let p = ''; for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i + Math.PI / 6; p += (i ? 'L' : 'M') + (cx + hr * Math.cos(a)).toFixed(1) + ',' + (cy + hr * Math.sin(a)).toFixed(1); } return p + 'Z'; };
   if (!on.cells){}
@@ -4334,7 +4335,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* the inset: the 14 trail states as one gray shape with white lines between them, the trail on it, and the area on the page
      outlined in white, turned as the page is turned, with "Area shown" written along it when there is room */
   if (on.loc){ const lo0 = -90.4, lo1 = -66.9, la0 = 30.3, la1 = 47.5, [mx0, my0] = mmMerc(lo0, la1, 4), [mx1, my1] = mmMerc(lo1, la0, 4), lw = (mmWide() ? 118 : 100) * k, sc = lw / (mx1 - mx0), lh = (my1 - my0) * sc;
-    const lx = mmWide() ? W * .765 : W * .04, lyy = mmWide() ? Math.max(ly + 12 * k, H * .45) : on.cells ? Math.max(ly + 12 * k, H * .3) : ly + 12 * k, IP = (lo, la) => { const [x, y] = mmMerc(lo, la, 4); return [lx + (x - mx0) * sc, lyy + (y - my0) * sc]; };
+    const lx = mmWide() ? W * .79 : W * .07, lyy = mmWide() ? Math.max(ly + 12 * k, H * .45) : on.cells ? Math.max(ly + 12 * k, H * .3) : ly + 12 * k, IP = (lo, la) => { const [x, y] = mmMerc(lo, la, 4); return [lx + (x - mx0) * sc, lyy + (y - my0) * sc]; };
     const pt = q => q.map(n => n.toFixed(1)).join(',');
     h += `<g fill="#9C9A94" stroke="#fff" stroke-width="${.7 * k}" stroke-linejoin="round">` + MMSTP.map(([, rings]) => `<path d="${rings.map(r => { let d = ''; for (let i = 0; i < r.length; i += 2) d += (i ? 'L' : 'M') + pt(IP(r[i], r[i + 1])); return d + 'Z'; }).join('')}"/>`).join('') + '</g>';
     (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 5 === 0 || i === l.length - 1).map(p => pt(IP(p[1], p[0]))).join('L')}" fill="none" stroke="#45423C" stroke-width="${.8 * k}" stroke-linejoin="round" opacity=".75"/>`; });
@@ -4355,7 +4356,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* landscape: one panel down the whole right side, past the page edges so only its left edge is soft; portrait: it ends with the words */
   h = h.replace('@@PANEL@@', mmWide() ? `<rect x="${px0}" y="${-20 * k}" width="${W - px0 + 20 * k}" height="${H + 40 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`
     : `<rect x="${px0}" y="${H * .03}" width="${pw0}" height="${(ly + 16 * k - H * .03).toFixed(1)}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`);
-  const bx = mmWide() ? W * .765 : W * .04;
+  const bx = mmWide() ? W * .79 : W * .07;
   /* the credits, wrapped to the room beside them; the scale bar sits above however many lines they take */
   const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
   /* no credits block; OpenStreetMap's licence asks for its credit wherever its map is shown, so that one line stays */
@@ -4364,7 +4365,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
   let bw0 = crl.length ? 110 * k : 0; h += '@@BPANEL@@';
-  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
+  if (on.scale){ const steps = [.5, 1, 2, 5, 10, 20, 50, 100, 200], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, fit = mmWide() ? W * .975 - bx - 62 * k : 0, mi = (fit ? [...steps].reverse().find(x => x * G.ptPerMile <= fit) : 0) || steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi}</text><text x="${bx + len + 5 * k}" y="${by + 2.4 * k}">${mi === 1 ? 'mile' : 'miles'}</text></g>`;
     bw0 = Math.max(bw0, len + 46 * k + 11 * k);
