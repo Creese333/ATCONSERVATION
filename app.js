@@ -3799,9 +3799,9 @@ function side(){ const lv = dispLevel(), el = $('#side'), q = S.q;
   let h = `<section class="qhead" style="--hue:${q.hue}"><div class="qcrumb">${S.m.find ? (S.m.find.qf ? 'Your own question' : 'Search') : 'Guiding question' + (QGRP[q.id] ? ' · ' + esc(QGRP[q.id]) : '')}</div><div class="qtitle"><h2>${S.m.find ? (S.m.find.qf ? 'Cells that match' : 'Search results') : esc(q.title)}</h2><button type="button" class="blktog qchange" data-blk="qs" aria-expanded="${!!S.side.qs}" aria-controls="qpick">All questions<i aria-hidden="true"></i></button></div>` +
     '<div class="qquick" id="qquick"></div>' + ANS.h + (typeof QTOUR !== 'undefined' && typeof TOURS !== 'undefined' && QTOUR[q.id] && !S.m.find && TOURS[QTOUR[q.id]] ? `<button type="button" class="qtour qtstart" data-tour="${QTOUR[q.id]}"><b>Take the ${esc(QTOUR[q.id])} tour</b> · ${TOURS[QTOUR[q.id]].steps.length} stops<span>Start</span></button>` : '') +
     `<div class="qpick${S.side.qs && QPWAS ? ' noanim' : ''}" id="qpick"${S.side.qs ? '' : ' hidden'}><div class="qph"><b>Choose a question</b><button type="button" class="blktog qpx" data-blk="qs" aria-label="Close the question list">×</button></div><input class="qfilt" type="search" placeholder="Filter questions…" aria-label="Filter questions" autocomplete="off"><p class="qstart"><b>Start here:</b> pick a question to see its answer on the map. Not sure where to begin? <button type="button" class="qhow" data-howto="1">Show me how</button> · or try the <button type="button" class="qtour qtlink" data-tour="grassland">grassland tour</button>.</p>` +
-    `<nav class="qs" aria-label="Guiding questions"><div class="qgrp qgask">Your question</div><div class="askrow"><button type="button" class="askq" data-askedit="1" style="--hue:#3DD6F5" aria-current="${!!(S.m.find && S.m.find.qf)}">Find cells<span>Filter the cells by what ACT measures</span></button>` +
+    `<nav class="qs" aria-label="Guiding questions">` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + `<div class="qgrp qgask">Your question</div><div class="askrow"><button type="button" class="askq" data-askedit="1" style="--hue:#3DD6F5" aria-current="${!!(S.m.find && S.m.find.qf)}">Find cells<span>Filter the cells by what ACT measures</span></button>` +
     `<button type="button" class="aski" data-askex="1" aria-expanded="${ASKEXO}" aria-controls="askex" title="Example questions"><b aria-hidden="true">i</b><span>Examples</span></button></div>` +
-    `<div id="askex" class="askex"${ASKEXO ? '' : ' hidden'}><p>Questions you could ask. Tap one to see its cells; change any filter after.</p><ol>${ASKEX.map((x, i) => `<li><button type="button" data-askexi="${i}">${esc(x[0])}</button></li>`).join('')}</ol></div>` + Q.filter(qVis).map((x, i, a) => { const g = QGRP[x.id], off = g && QGOFF.has(g), cur = x === q && !S.m.find; return (g && (!i || QGRP[a[i - 1].id] !== g) ? `<button type="button" class="qgrp" data-qg="${esc(g)}" aria-expanded="${!off}"><span>${esc(g)}</span><i aria-hidden="true"></i></button>` : '') + (`<button type="button" data-q="${x.id}" style="--hue:${x.hue}" aria-current="${cur}"${off && !cur ? ' hidden data-folded="1"' : ''}>${esc(x.title)}${QANIM.has(x.id) ? '<span class="qanim" title="This question has an animation">▶ Animated</span>' : ''}${typeof QTOUR !== 'undefined' && QTOUR[x.id] ? `<span class="qtour" role="button" tabindex="0" data-tour="${QTOUR[x.id]}" title="Take a guided tour"><svg class="qnew" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Tour<span class="vh"> (new)</span></span>` : ''}</button>`); }).join('') + '</nav></div></section>' +
+    `<div id="askex" class="askex"${ASKEXO ? '' : ' hidden'}><p>Questions you could ask. Tap one to see its cells; change any filter after.</p><ol>${ASKEX.map((x, i) => `<li><button type="button" data-askexi="${i}">${esc(x[0])}</button></li>`).join('')}</ol></div>` + `<button type="button" class="askq mmq" data-mmopen="1" style="--hue:#E7B85A">Make a map<span>A print-ready page of the map on screen, as JPG or PDF</span></button>` + '</nav></div></section>' +
     '<nav class="ptabs" aria-label="Open in the panel">' + [['show', 'Measures'], ['res', 'Results'], ['charts', 'Charts'], ['prof', 'Profile'], ['about', 'About'], ['cell', 'Cell']].map(([k, t]) => `<button type="button" data-ptab="${k}" aria-pressed="${PTAB === k}">${t}</button>`).join('') + '</nav>';
   if (S.m.find){ const fs = findSummary(lv); el.innerHTML = h + `<div class="qbody">${fs[0]}${blk('results', 'Results', fs[1], 'res')}</div>`; stackSync(); return; }   /* stackSync places the question list on a phone */
   const extBlk = q.id === 'hist' && !S.m.find ? `<section class="blk extblk">${histAdmBlock().replace('<span>Extent</span>', '<h2>Extent</h2>')}${histBlock()}</section>` : !EXTQ.includes(q.id) ? '' : `<section class="blk extblk"><div class="extsw" role="group" aria-label="Extent"><h2>Extent</h2><button type="button" data-ext="corr" aria-pressed="${S.ext === 'corr'}">A.T. corridor</button><button type="button" data-ext="huc" aria-pressed="${S.ext === 'huc'}"${EXTNO.includes(q.id) ? ' disabled class="extna" title="The trail is measured along the trail itself, so the HUC10 watershed extent does not apply"' : S.extMsg && !EXT.huc && !/could not/.test(S.extMsg) ? ' disabled' : ''}>HUC10 watershed</button></div>` +
@@ -4107,6 +4107,198 @@ function fcBar(){ const cs = fcCur();
     const x = e.target.closest('[data-fx]'); if (x && x.closest('.fcbar')){ fcSet(fcCur().filter(k => k.k !== x.dataset.fx).map(k => Object.assign({}, k))); return; }
     const f = e.target.closest('[data-fe]'); if (f && f.closest('.fcbar')) fcEdit(f.dataset.fe, f); });
   $('#askbtn').onclick = () => { closeTools(); fcPick($('#askbtn')); }; }
+/* ---------- Make a map ----------
+   A print-ready page of the map on screen: the measure, cell size, section and view as they are, laid out like a printed
+   map (title, hexagon legend, locator, scale bar, north arrow, notes, credits) over a faded USGS shaded relief. The page is
+   one SVG, drawn in Web Mercator pixels at one zoom so the relief tiles and the cells line up, then turned so the trail's long
+   axis runs down a tall page or across a wide one. JPG: the SVG drawn onto a canvas at print size (its fonts and relief
+   embedded so nothing is left out). PDF: the browser's own Save as PDF, which keeps every word as real text. */
+const TNMURL = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
+const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200]}, x:{W:1728, H:2592, k:2.6, name:'24×36', inch:[24, 36], dpi:[200, 110]}};
+const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
+  blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
+const MM = {t:'p', ramp:'sage', turn:true, on:{num:true, glow:true, trail:true, towns:true, loc:true, relief:true, scale:true}, notes:[], placing:false, data:null, relief:null, fonts:null};
+const mmZ = 0;
+const mmMerc = (lon, lat, z) => { const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * n, (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+const mmLon = (x, z) => x / (256 * 2 ** z) * 360 - 180, mmLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(.5 * (Math.exp(n) - Math.exp(-n))); };
+function mmRampN(base, n){ if (n <= 1) return [base[3]]; const out = []; for (let i = 0; i < n; i++){ const f = i / (n - 1) * 4, a = Math.floor(f), b = Math.min(4, a + 1), u = f - a;
+    const h = s => [1, 3, 5].map(j => parseInt(s.substr(j, 2), 16)), A = h(base[a]), B = h(base[b]); out.push('#' + A.map((v, j) => Math.round(v + (B[j] - v) * u).toString(16).padStart(2, '0')).join('')); } return out; }
+/* what is on the map now: the cells in view with a value, their classes and the legend */
+function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = map.getBounds(), cells = [];
+  const s0 = bd.getSouth(), n0 = bd.getNorth(), w0 = bd.getWest(), e0 = bd.getEast();
+  for (let c = 0; c < L_.id.length; c++){ if (!inSec(lv, c)) continue; const p = L_.c[c]; if (p[0] < s0 || p[0] > n0 || p[1] < w0 || p[1] > e0) continue;
+    let v; try { v = m.get(lv, c); } catch (x){ v = null; } if (v == null) continue; cells.push({c, v}); }
+  let cls, legend, kind;
+  if (m.find){ kind = 'find'; legend = [{name:m.find.qf ? 'Matches the filters' : 'Recorded here'}]; cls = () => 0; }
+  else if (m.kind === 'cat'){ kind = 'cat'; const used = new Map(); cells.forEach(x => used.set(x.v, (used.get(x.v) || 0) + 1));
+    const order = [...used.keys()].sort((a, b) => used.get(b) - used.get(a)), ix = new Map(order.map((v, i) => [v, i]));
+    legend = order.map(v => ({name:show(m, v), col:colorOf(m, lv, v)})); cls = v => ix.get(v); }
+  else { kind = 'num'; const L = fcClasses(m, lv); legend = L.map(x => ({name:x.name, rng:x.rng, col:x.col})); cls = v => Math.max(0, fcClass(m, lv, v)); }
+  cells.forEach(x => { x.k = cls(x.v); const g = L_.g[x.c]; let la = g[0] / 1e5, lo = g[1] / 1e5; x.p = [[lo, la]]; for (let i = 2; i < g.length; i += 2){ la += g[i] / 1e5; lo += g[i + 1] / 1e5; x.p.push([lo, la]); } x.ll = L_.c[x.c]; });
+  const bb = cells.length ? cells.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
+  const q = m.find ? null : m.q, where = S.sec === 'all' ? '' : secName();
+  return {m, lv, cells, kind, legend, bb, title:m.find ? (m.find.qf ? 'Cells that match' : (m.find.common || m.find.sci)) : askLab(m),
+    sub:m.find && m.find.qf ? m.find.qf.c.map(askText).join(' · ') : q ? q.title : '', where, size:LV[lv].name, ext:S.ext}; }
+/* the page's geometry: every map point goes Mercator pixels -> turned -> scaled into the map box */
+function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
+  const box = MM.t === 'l' ? {x:W * .03, y:H * .08, w:W * .6, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
+  const z = 10, pts = d.cells.length ? d.cells.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
+  const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+  let th = 0; if (MM.turn && pts.length > 2){ let sxx = 0, syy = 0, sxy = 0; pts.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); });
+    const ax = .5 * Math.atan2(2 * sxy, sxx - syy); th = (MM.t === 'l' ? 0 : Math.PI / 2) - ax; while (th > Math.PI / 2) th -= Math.PI; while (th < -Math.PI / 2) th += Math.PI; }
+  const co = Math.cos(th), si = Math.sin(th), R = pts.map(([x, y]) => [(x - mx) * co - (y - my) * si, (x - mx) * si + (y - my) * co]);
+  const x0 = Math.min(...R.map(q => q[0])), x1 = Math.max(...R.map(q => q[0])), y0 = Math.min(...R.map(q => q[1])), y1 = Math.max(...R.map(q => q[1]));
+  const s = Math.min(box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0)), ox = box.x + (box.w - (x1 - x0) * s) / 2 - x0 * s, oy = box.y + (box.h - (y1 - y0) * s) / 2 - y0 * s;
+  /* page = s * rot(merc - m) + o, as one SVG matrix */
+  const a = s * co, b = s * si, c = -s * si, dd = s * co, e = ox - a * mx - c * my, f = oy - b * mx - dd * my;
+  const P = (lon, lat) => { const [x, y] = mmMerc(lon, lat, z); return [a * x + c * y + e, b * x + dd * y + f]; };
+  const det = a * dd - b * c, inv = (px, py) => { const x = (dd * (px - e) - c * (py - f)) / det, y = (-b * (px - e) + a * (py - f)) / det; return [mmLon(x, z), mmLat(y, z)]; };
+  const latc = (d.bb[0] + d.bb[1]) / 2, mPerPx = 156543.034 * Math.cos(latc * Math.PI / 180) / 2 ** z;
+  return {W, H, k, z, M:[a, b, c, dd, e, f], s, P, inv, box, north:th * 180 / Math.PI, ptPerMile:s / mPerPx * 1609.34}; }
+/* the faded shaded relief behind the cells: USGS tiles for the area, drawn into one picture */
+async function mmRelief(){ const d = MM.data; if (!d) return; const key = d.bb.join(',') + d.lv; if (MM.relief && MM.relief.key === key) return;
+  const pad = .25, la0 = d.bb[0] - (d.bb[1] - d.bb[0]) * pad, la1 = d.bb[1] + (d.bb[1] - d.bb[0]) * pad, lo0 = d.bb[2] - (d.bb[3] - d.bb[2]) * pad, lo1 = d.bb[3] + (d.bb[3] - d.bb[2]) * pad;
+  let z = 13; while (z > 5){ const [ax, ay] = mmMerc(lo0, la1, z), [bx, by] = mmMerc(lo1, la0, z); if ((Math.ceil(bx / 256) - Math.floor(ax / 256)) * (Math.ceil(by / 256) - Math.floor(ay / 256)) <= 48) break; z--; }
+  const [ax, ay] = mmMerc(lo0, la1, z), [bx, by] = mmMerc(lo1, la0, z), tx0 = Math.floor(ax / 256), ty0 = Math.floor(ay / 256), tx1 = Math.floor(bx / 256), ty1 = Math.floor(by / 256);
+  const cv = document.createElement('canvas'); cv.width = (tx1 - tx0 + 1) * 256; cv.height = (ty1 - ty0 + 1) * 256; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, cv.width, cv.height);
+  const jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
+    jobs.push(fetch(TNMURL + 'USGSShadedReliefOnly/MapServer/tile/' + z + '/' + y + '/' + x, {mode:'cors', credentials:'omit'}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
+  await Promise.all(jobs);
+  /* fade it to a quiet paper tone, as in a printed atlas */
+  g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(243,241,236,.55)'; g.fillRect(0, 0, cv.width, cv.height);
+  let url = ''; try { url = cv.toDataURL('image/jpeg', .82); } catch (x){ url = ''; }
+  MM.relief = {key, url, z, x:tx0 * 256, y:ty0 * 256, w:cv.width, h:cv.height}; }
+/* places to name: towns and summits close to the cells (within about 3 miles), spread along the trail rather than
+   taken in alphabetical order, and kept apart on the page */
+function mmPlaces(G){ if (!PLACES || PLACES.st !== 'done') return []; const d = MM.data, out = [], min = 46 * G.k, L_ = D.levels[d.lv];
+  const near = (la, lo) => { let best = 1e9, mi = 0; for (const x of d.cells){ const dy = x.ll[0] - la, dx = (x.ll[1] - lo) * Math.cos(la * Math.PI / 180), q = dy * dy + dx * dx; if (q < best){ best = q; mi = L_.mi ? L_.mi[x.c] : 0; } } return [Math.sqrt(best) * 69, mi]; };
+  const pick = (kind, max) => { const cand = [];
+    for (const x of PLACES.items){ if ((x.k || '').toLowerCase() !== kind) continue; if (x.la < d.bb[0] || x.la > d.bb[1] || x.lo < d.bb[2] || x.lo > d.bb[3]) continue;
+      const [dist, mi] = near(x.la, x.lo); if (dist > 3) continue; const [px, py] = G.P(x.lo, x.la); if (px < 8 || py < 8 || px > G.W - 8 || py > G.H - 8) continue; cand.push({n:x.n, x:px, y:py, mi, dist, pk:kind === 'summit'}); }
+    if (!cand.length) return; cand.sort((a, b) => a.mi - b.mi); const lo = cand[0].mi, hi = cand[cand.length - 1].mi;
+    /* one candidate in each stretch of trail, the one closest to the trail */
+    for (let i = 0; i < max; i++){ const a = lo + (hi - lo) * i / max, b2 = lo + (hi - lo) * (i + 1) / max + (i === max - 1 ? 1 : 0);
+      const best = cand.filter(c => c.mi >= a && c.mi < b2 && !out.some(o => Math.hypot(o.x - c.x, o.y - c.y) < min)).sort((p, q) => p.dist - q.dist)[0]; if (best) out.push(best); } };
+  pick('populated place', 8); pick('summit', 4); return out; }
+function mmWrap(text, n){ const out = []; let line = ''; String(text).split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > n){ if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
+function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = MM.on, nC = d.kind === 'num' ? d.legend.length : d.kind === 'find' ? 1 : d.legend.length;
+  const cols = d.kind === 'cat' || MM.ramp === 'map' || d.kind === 'find' ? (d.kind === 'find' ? ['#3DA5C8'] : d.legend.map(x => x.col)) : mmRampN(MMRAMP[MM.ramp], nC);
+  const M = G.M.map(n => +n.toFixed(6)).join(','), z = G.z, F = (lo, la) => mmMerc(lo, la, z).map(n => n.toFixed(1)).join(',');
+  const dark = i => { const h = cols[i] || '#888', r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return .299 * r + .587 * g + .114 * b < 140; };
+  const v = MM.text, fnt = MM.fonts && forExport ? `<style>${MM.fonts}</style>` : '';
+  let h = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" id="mmsvg">${fnt}<defs><filter id="mmblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(5 * k / G.s).toFixed(3)}"/></filter>
+    <radialGradient id="mmvig" cx="50%" cy="55%" r="75%"><stop offset="62%" stop-color="#F3F1EC" stop-opacity="0"/><stop offset="100%" stop-color="#F3F1EC" stop-opacity=".95"/></radialGradient>
+    <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
+  h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
+  const R = MM.relief; if (on.relief && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity=".9"/>`; }
+  const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
+  if (on.glow) h += `<g filter="url(#mmblur)" opacity=".5">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
+  h += d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('');
+  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= d.bb[0] - .3 && p[0] <= d.bb[1] + .3 && p[1] >= d.bb[2] - .3 && p[1] <= d.bb[3] + .3); if (seg.length > 1) h += `<path d="M${seg.map(p => F(p[1], p[0])).join('L')}" fill="none" stroke="#3A3A36" stroke-width="${(1.1 * k / G.s).toFixed(3)}" stroke-linejoin="round" opacity=".8"/>`; });
+  h += '</g>';
+  /* class numbers, upright */
+  if (on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
+    d.cells.forEach(x => { const [px, py] = G.P(x.ll[1], x.ll[0]); h += `<text x="${px.toFixed(1)}" y="${(py + fs * .35).toFixed(1)}" font-family="Jost" font-weight="600" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="${dark(x.k) ? '#F3F1EC' : '#3D4535'}">${x.k + 1}</text>`; }); }
+  if (on.towns) mmPlaces(G).forEach(p => { h += p.pk ? `<text x="${p.x}" y="${p.y}" font-family="Source Serif 4" font-style="italic" font-size="${7 * k}" fill="#6E6A62" text-anchor="middle" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2 * k}">${esc(p.n)}</text>`
+    : `<circle cx="${p.x}" cy="${p.y}" r="${1.8 * k}" fill="#fff" stroke="#55524C" stroke-width="${.8 * k}"/><text x="${p.x + 4 * k}" y="${p.y + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.5 * k}" fill="#3F3C37" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.2 * k}">${esc(p.n)}</text>`; });
+  h += `<rect width="${W}" height="${H}" fill="url(#mmvig)"/></g>`;
+  /* title block and legend */
+  const tx = MM.t === 'l' ? W * .66 : W * .07, ty = MM.t === 'l' ? H * .1 : H * .065;
+  h += `<text x="${tx}" y="${ty}" font-family="Jost" font-weight="500" font-size="${13 * k}" fill="#3F3C37">${esc(v.kick)}</text>`;
+  mmWrap(v.ttl, MM.t === 'l' ? 26 : 20).forEach((ln, i) => { h += `<text x="${tx}" y="${ty + (30 + i * 30) * k}" font-family="Jost" font-weight="700" font-size="${28 * k}" fill="#2B2925">${esc(ln)}</text>`; });
+  const tl = mmWrap(v.ttl, MM.t === 'l' ? 26 : 20).length - 1, sy = ty + (50 + tl * 30) * k, sl = mmWrap(v.sub, MM.t === 'l' ? 46 : 44);
+  sl.forEach((ln, i) => { h += `<text x="${tx}" y="${sy + i * 14 * k}" font-family="Jost" font-weight="500" font-size="${11 * k}" fill="#7A766E">${esc(ln)}</text>`; });
+  let ly = sy + (sl.length * 14 + 18) * k; const hr = 9 * k, hx = (cx, cy) => { let p = ''; for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i + Math.PI / 6; p += (i ? 'L' : 'M') + (cx + hr * Math.cos(a)).toFixed(1) + ',' + (cy + hr * Math.sin(a)).toFixed(1); } return p + 'Z'; };
+  if (d.kind === 'num'){ const n = d.legend.length;
+    h += `<text x="${tx}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[0] ? d.legend[0].name : '')}</text>`;
+    cols.forEach((c, i) => { const cx = tx + 56 * k + i * 17 * k, cy = ly - (i % 2 ? 4 : 0) * k; h += `<path d="${hx(cx, cy)}" fill="${c}" stroke="#8C877D" stroke-width="${.6 * k}"/>` + (on.num ? `<text x="${cx}" y="${cy + 3.2 * k}" font-family="Jost" font-weight="600" font-size="${9 * k}" text-anchor="middle" fill="${dark(i) ? '#F3F1EC' : '#3D4535'}">${i + 1}</text>` : ''); });
+    h += `<text x="${tx + 56 * k + n * 17 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#5C5850">${esc(d.legend[n - 1] ? d.legend[n - 1].name : '')}</text>`;
+    mmWrap(`${askLab(d.m)} per ${d.size} cell: ` + d.legend.map((x, i) => `${on.num ? i + 1 + ' ' : ''}${x.rng || x.name}`).join(', '), MM.t === 'l' ? 90 : 52).forEach((ln, i) => { h += `<text x="${tx}" y="${ly + (22 + i * 9) * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E">${esc(ln)}</text>`; ly += 0; });
+    ly += (22 + 2 * 9) * k; }
+  else { d.legend.slice(0, 9).forEach((x, i) => { const cy = ly + i * 14 * k; h += `<path d="${hx(tx + 8 * k, cy)}" fill="${cols[i]}" stroke="#8C877D" stroke-width="${.6 * k}" transform="translate(${tx + 8 * k},${cy}) scale(.7) translate(${-(tx + 8 * k)},${-cy})"/><text x="${tx + 20 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${8.5 * k}" fill="#3F3C37">${esc(x.name)}</text>`; });
+    ly += Math.min(9, d.legend.length) * 14 * k; }
+  if (on.loc){ const lw = (MM.t === 'l' ? 120 : 92) * k, lh = lw * 1.15, lx = MM.t === 'l' ? W * .66 : W * .07, lyy = MM.t === 'l' ? H * .6 : Math.max(ly + 8 * k, H * .3);
+    const lo0 = -85.2, lo1 = -67.2, la0 = 33.9, la1 = 46.8, px = lo => lx + (lo - lo0) / (lo1 - lo0) * lw, py = la => lyy + (la1 - la) / (la1 - la0) * lh;
+    h += `<rect x="${lx}" y="${lyy}" width="${lw}" height="${lh}" fill="#E7E4DD" stroke="#CFC9BE" stroke-width="${.6 * k}"/>`;
+    (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 6 === 0 || i === l.length - 1).map(p => px(p[1]).toFixed(1) + ',' + py(p[0]).toFixed(1)).join('L')}" fill="none" stroke="#7C786F" stroke-width="${1.4 * k}"/>`; });
+    h += `<rect x="${px(d.bb[2])}" y="${py(d.bb[1])}" width="${Math.max(3 * k, px(d.bb[3]) - px(d.bb[2]))}" height="${Math.max(3 * k, py(d.bb[0]) - py(d.bb[1]))}" fill="none" stroke="#2B2925" stroke-width="${1.2 * k}"/>`;
+    h += `<text x="${lx + lw / 2}" y="${lyy + lh + 10 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#7A766E" text-anchor="middle">Area shown on the A.T.</text>`; }
+  const bx = MM.t === 'l' ? W * .66 : W * .07, by = H - 52 * k;
+  if (on.scale){ const steps = [1, 2, 5, 10, 20, 50, 100], want = (MM.t === 'l' ? 110 : 90) * k / G.ptPerMile, mi = steps.find(x => x >= want * .6) || 100, len = mi * G.ptPerMile;
+    h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
+      <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi} ${mi === 1 ? 'mile' : 'miles'}</text></g>`;
+    h += `<g transform="translate(${bx + len + 40 * k},${by - 8 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
+  const src = d.m.find ? 'Your filters in ACT' : (d.m.q.src || d.m.q.title), run = D.run ? ` · data as of ${D.run}` : '';
+  [`Made with ACT – Appalachian Conservation Tool · act.atconservation.com`, `${d.size} NatureServe hexagons${d.ext === 'huc' ? ' in the HUC10 watersheds' : ' along the A.T. corridor'}${d.where ? ' · ' + d.where : ''}${run}`, `Basemap: USGS The National Map shaded relief · A.T. centerline, NPS – APPA · ${MMT[MM.t].name} page`]
+    .forEach((ln, i) => { h += `<text x="${bx}" y="${H - 31 * k + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`; });
+  /* notes with leader arrows */
+  MM.notes.forEach((n, i) => { const [x, y] = G.P(n.lon, n.lat), w = (MM.t === 'l' ? 210 : 170) * k, lines = mmWrap(n.text, MM.t === 'l' ? 40 : 34), lh2 = 10.5 * k, bh = lines.length * lh2 + 10 * k, ps = n.pos[MM.t], bx2 = ps[0] * W, by2 = ps[1] * H;
+    const sx = bx2 + (x > bx2 + w / 2 ? w : 0), sy = by2 + bh / 2, mx = (sx + x) / 2, my = Math.min(sy, y) - 18 * k;
+    h += `<g class="mmnt" data-n="${i}" style="cursor:move"><path d="M${sx},${sy}Q${mx},${my} ${x},${y}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}" marker-end="url(#mmarw)"/><rect x="${bx2}" y="${by2}" width="${w}" height="${bh}" fill="#FBFAF7" fill-opacity=".94" stroke="#D8D2C7" stroke-width="${.5 * k}"/>` +
+      lines.map((ln, j) => `<text x="${bx2 + 6 * k}" y="${by2 + 13 * k + j * lh2}" font-family="Source Serif 4" font-size="${8.6 * k}" fill="#2B2925">${esc(ln)}</text>`).join('') + '</g>'; });
+  return h + '</svg>'; }
+function mmDraw(){ if (!MM.data) return; const desk = $('#mmdesk'), t = MMT[MM.t]; $('#mmpage').innerHTML = mmSVG(false);
+  const r = desk.getBoundingClientRect(), sc = Math.min((r.width - 24) / t.W, (r.height - 24) / t.H), svg = $('#mmsvg');
+  svg.style.width = Math.max(50, t.W * sc) + 'px'; svg.style.height = Math.max(50, t.H * sc) + 'px'; svg.classList.toggle('placing', MM.placing);
+  $('#mmnotes').innerHTML = MM.notes.map((n, i) => `<div class="mmnote"><input type="text" data-mnt="${i}" value="${esc(n.text)}" aria-label="Note ${i + 1}"><button type="button" data-mnd="${i}" aria-label="Remove note ${i + 1}">×</button></div>`).join(''); }
+async function mmOpen(){ closeTools(); MM.data = mmGather();
+  if (!MM.data.cells.length){ alert0('Nothing to map in this view. Pick a measure, or move the map to cells with data.'); return; }
+  const d = MM.data; MM.text = {kick:'Appalachian National Scenic Trail', ttl:d.title, sub:[d.sub, d.where].filter(Boolean).join(' · ')};
+  $('#mmkick').value = MM.text.kick; $('#mmttl').value = MM.text.ttl; $('#mmsub').value = MM.text.sub;
+  $('#mmwhat').textContent = `${d.title} · ${d.cells.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`;
+  if (!document.getElementById('mmfontlink')){ const l = document.createElement('link'); l.id = 'mmfontlink'; l.rel = 'stylesheet'; l.href = MMFONTCSS; document.head.appendChild(l); }
+  placesLoad(); document.body.classList.add('mmon'); $('#mm').hidden = false; mmDraw(); setTimeout(() => $('#mmback').focus(), 30);
+  mmRelief().then(mmDraw); const w = setInterval(() => { if (PLACES && PLACES.st === 'done'){ clearInterval(w); mmDraw(); } }, 500); setTimeout(() => clearInterval(w), 15000);
+  document.fonts && document.fonts.ready.then(mmDraw); }
+function mmClose(){ $('#mm').hidden = true; document.body.classList.remove('mmon'); }
+function alert0(msg){ const t = $('#mmtoast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true; }, 4200); }
+const MMFONTCSS = 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Source+Serif+4:ital,wght@0,400;1,400&family=Atkinson+Hyperlegible+Next:wght@400;600&display=swap';
+/* the page's fonts, read into the SVG so the JPG shows them (a picture drawn from an SVG cannot fetch fonts itself) */
+async function mmFonts(){ if (MM.fonts != null) return; try {
+  const css = await (await fetch(MMFONTCSS)).text(), blocks = css.split('@font-face').slice(1).filter(b => /U\+0000-00FF/.test(b)), out = [];
+  for (const b of blocks){ const url = (b.match(/url\(([^)]+)\)/) || [])[1]; if (!url) continue; const buf = await (await fetch(url)).arrayBuffer(); let s = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+    out.push('@font-face' + b.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${btoa(s)})`).replace(/unicode-range:[^;]+;/, '')); }
+  MM.fonts = out.join('\n'); } catch (x){ MM.fonts = ''; } }
+async function mmJPG(){ const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
+  alert0(`Making a ${t.name} JPG at ${dpi} dpi…`); await mmFonts(); await mmRelief();
+  const svg = mmSVG(true), url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'})), im = new Image();
+  im.onload = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
+    cv.toBlob(b => { if (!b){ alert0('This device could not make a picture that large. Try the Letter page.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = mmName() + '.jpg'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); alert0('Saved ' + a.download); }, 'image/jpeg', .9); };
+  im.onerror = () => { URL.revokeObjectURL(url); alert0('The JPG could not be made on this device.'); }; im.src = url; }
+const mmName = () => ('ACT ' + (MM.text.ttl || 'map')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60);
+async function mmPDF(){ const t = MMT[MM.t]; await mmRelief(); let st = document.getElementById('mmprint'); if (!st){ st = document.createElement('style'); st.id = 'mmprint'; document.head.appendChild(st); }
+  st.textContent = `@page{size:${t.inch[0]}in ${t.inch[1]}in;margin:0}`; const pg = $('#mmprintpage'); pg.innerHTML = mmSVG(false);
+  const s = pg.querySelector('svg'); s.style.width = t.inch[0] + 'in'; s.style.height = t.inch[1] + 'in'; document.title = mmName();
+  document.body.classList.add('mmprinting'); const done = () => { document.body.classList.remove('mmprinting'); pg.innerHTML = ''; document.title = DOCTITLE; };
+  addEventListener('afterprint', done, {once:true}); try { window.print(); } catch (x){ done(); alert0('Use your browser’s Share or Print menu and choose Save as PDF.'); }
+  alert0('Choose “Save as PDF” in the print window.'); }
+const DOCTITLE = document.title;
+{ const mm = $('#mm');
+  $('#mmback').onclick = mmClose;
+  mm.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mmt){ MM.t = b.dataset.mmt; mm.querySelectorAll('[data-mmt]').forEach(x => x.setAttribute('aria-pressed', x === b)); mmDraw(); }
+    else if (b.dataset.mmr){ MM.ramp = b.dataset.mmr; mm.querySelectorAll('[data-mmr]').forEach(x => x.setAttribute('aria-pressed', x === b)); mmDraw(); }
+    else if (b.dataset.mmg){ const k = b.dataset.mmg; MM.on[k] = !MM.on[k]; b.setAttribute('aria-checked', MM.on[k]); mmDraw(); }
+    else if (b.dataset.mmturn){ MM.turn = !MM.turn; b.setAttribute('aria-checked', MM.turn); mmDraw(); }
+    else if (b.dataset.mnd){ MM.notes.splice(+b.dataset.mnd, 1); mmDraw(); }
+    else if (b.id === 'mmaddn'){ MM.placing = !MM.placing; b.setAttribute('aria-pressed', MM.placing); b.textContent = MM.placing ? 'Now tap the map where it points' : '+ Add a note'; mmDraw(); }
+    else if (b.id === 'mmjpg') mmJPG(); else if (b.id === 'mmpdf') mmPDF(); });
+  ['mmkick', 'mmttl', 'mmsub'].forEach(id => $('#' + id).addEventListener('input', e => { MM.text[{mmkick:'kick', mmttl:'ttl', mmsub:'sub'}[id]] = e.target.value; mmDraw(); }));
+  $('#mmnotes').addEventListener('input', e => { const i = e.target.dataset.mnt; if (i == null) return; MM.notes[+i].text = e.target.value; const pos = e.target.selectionStart; mmDraw(); const el = document.querySelector(`[data-mnt="${i}"]`); el.focus(); el.setSelectionRange(pos, pos); });
+  const pt = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  let drag = null;
+  $('#mmpage').addEventListener('pointerdown', e => { const svg = $('#mmsvg'); if (!svg) return; const G = mmGeo(), q = pt(svg, e);
+    if (MM.placing){ const [lon, lat] = G.inv(q.x, q.y), ps = [Math.min(.7, Math.max(.03, q.x / G.W + .08)), Math.min(.86, Math.max(.2, q.y / G.H - .1))];
+      MM.notes.push({lat, lon, pos:{p:ps.slice(), l:ps.slice(), x:ps.slice()}, text:'Write your note'}); MM.placing = false; const b = $('#mmaddn'); b.setAttribute('aria-pressed', false); b.textContent = '+ Add a note'; mmDraw();
+      const el = document.querySelector(`[data-mnt="${MM.notes.length - 1}"]`); el.focus(); el.select(); return; }
+    const g = e.target.closest('.mmnt'); if (!g) return; const n = MM.notes[+g.dataset.n]; drag = {n, dx:q.x / G.W - n.pos[MM.t][0], dy:q.y / G.H - n.pos[MM.t][1]}; $('#mmpage').setPointerCapture(e.pointerId); e.preventDefault(); });
+  $('#mmpage').addEventListener('pointermove', e => { if (!drag) return; const G = mmGeo(), q = pt($('#mmsvg'), e); drag.n.pos[MM.t] = [Math.max(0, Math.min(.85, q.x / G.W - drag.dx)), Math.max(0, Math.min(.92, q.y / G.H - drag.dy))]; mmDraw(); });
+  addEventListener('pointerup', () => { drag = null; });
+  new ResizeObserver(() => { if (!mm.hidden) mmDraw(); }).observe($('#mmdesk'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mm.hidden && !MM.placing) mmClose(); });
+  $('#mmbtn').onclick = mmOpen;
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-mmopen]')){ S.side.qs = false; store.set('side2', S.side); side(); mmOpen(); } }); }
 /* ---------- one search for everything: species and vegetation types, trail features and places, historic resources,
    tract numbers (looked up live in the administrative areas layer), trail miles, grid IDs and trail clubs.
    Results are grouped by kind; a species shows where it is recorded, everything else zooms there and opens its cell. */

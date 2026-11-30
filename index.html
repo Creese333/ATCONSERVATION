@@ -1098,6 +1098,49 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
     border:1px solid var(--line) !important;border-radius:6px !important;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 }
 
+/* Make a map */
+#mmbtn i{width:12px;height:12px;flex:none;border:1.6px solid #C2CEDB;border-radius:1px;background:linear-gradient(135deg,transparent 45%,#C2CEDB 46%,#C2CEDB 54%,transparent 55%)}
+#mm{position:fixed;inset:0;z-index:4000;background:#0F1A29;color:var(--ink);display:flex;flex-direction:column}
+#mm[hidden]{display:none}
+body.mmon{overflow:hidden}
+.mmhd{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;background:#1B3150;border-bottom:1px solid var(--line)}
+.mmhd b{display:block;font-size:17px}.mmhd span{display:block;font-size:13px;color:var(--muted)}
+#mmback{margin-left:auto;border:1px solid #4A6182;background:none;color:var(--ink);border-radius:4px;padding:6px 12px;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.mmmain{flex:1;display:flex;min-height:0}
+#mmctl{width:330px;flex:none;background:var(--panel);border-right:1px solid #0A131F;overflow:auto;padding:14px 16px 18px}
+.mmg{border-top:1px solid var(--line);padding:12px 0}.mmg:first-child{border-top:0;padding-top:0}
+.mmg h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.mmg label{display:block;font-size:13px;color:var(--muted);margin:0 0 3px}
+.mmg input[type=text]{width:100%;background:#0F2238;border:1px solid #4A6182;border-radius:4px;color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;margin-bottom:8px}
+.mmseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.mmseg button{border:1px solid #3B5374;background:#1F3450;color:var(--ink);border-radius:6px;padding:7px 4px;font:inherit;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mmseg button i{display:block;border:1.5px solid #9FB3C9;border-radius:1px}
+.mmseg button[aria-pressed=true]{border-color:#3DD6F5;background:#163E4B}
+.mmsw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mmsw button{height:30px;border-radius:5px;border:2px solid transparent;cursor:pointer;padding:0;overflow:hidden;display:flex}
+.mmsw button span{flex:1}.mmsw button[aria-pressed=true]{border-color:#fff}
+.mmsw .mmasmap{grid-column:1/-1;height:auto;padding:5px;background:#1F3450;color:var(--ink);font:inherit;font-size:13px;display:block;border:1px solid #3B5374}
+.mmsw .mmasmap[aria-pressed=true]{border:2px solid #fff}
+.mmtg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;width:100%;background:none;border:0;text-align:left}
+.mmtg i{width:36px;height:20px;border-radius:10px;background:#3A4F6B;position:relative;flex:none}
+.mmtg i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .12s}
+.mmtg[aria-checked=true] i{background:#3DD6F5}.mmtg[aria-checked=true] i::after{left:19px}
+.mmfine{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.mmnote{display:flex;gap:6px;margin-bottom:6px}.mmnote input{margin:0 !important}
+.mmnote button{border:1px solid #4A6182;background:none;color:var(--muted);border-radius:4px;padding:0 10px;cursor:pointer}
+.mmadd{border:1px dashed #5A7394;background:none;border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;color:#CFE6F5;cursor:pointer}
+.mmadd[aria-pressed=true]{border-color:#3DD6F5;color:#3DD6F5}
+.mmexp{display:flex;gap:8px;margin-bottom:8px}.mmexp button{flex:1;border:0;border-radius:6px;padding:10px;font:inherit;font-weight:700;cursor:pointer;background:#3DD6F5;color:#0B1B2E}
+.mmexp #mmpdf{background:none;border:1px solid #3DD6F5;color:#3DD6F5}
+#mmdesk{flex:1;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 50% 30%,#1E2E44,#0C1522);min-height:0}
+#mmpage svg{display:block;box-shadow:0 18px 50px rgba(0,0,0,.55);background:#F3F1EC;touch-action:none}
+#mmpage svg.placing{cursor:crosshair}
+#mmtoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:4100;background:#0B1B2E;border:1px solid #3DD6F5;color:var(--ink);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw}
+#mmtoast[hidden]{display:none}
+#mmprintpage{display:none}
+@media (max-width:860px){.mmmain{flex-direction:column-reverse}#mmctl{width:auto;flex:1;border:0}#mmdesk{flex:none;height:54vh;padding:8px}.mmhd span{display:none}}
+@media print{body.mmprinting > *:not(#mmprintpage){display:none !important}body.mmprinting #mmprintpage{display:block !important}body.mmprinting{background:#fff !important;margin:0}body.mmprinting #mmprintpage svg{display:block}}
+.qs .mmq{border:1px dashed #E7B85A !important;margin:0 0 6px}
 /* Find cells: the filter bar */
 #askbtn i{width:12px;height:11px;flex:none;background:#C2CEDB;clip-path:polygon(0 0,100% 0,62% 48%,62% 100%,38% 86%,38% 48%)}
 .fcbar{border:1px solid #2A4A5E;border-left:4px solid #3DD6F5;background:#152B33;border-radius:6px;padding:9px 10px;margin-bottom:4px}
@@ -1196,6 +1239,7 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
           <button id="cellsbtn" type="button" aria-pressed="true" title="Turn the colored cells on or off to see the basemap"><i aria-hidden="true"></i><span>Cells on</span></button>
           <button id="boxbtn" type="button" aria-pressed="false" title="Draw a box on the map to select every cell inside it"><i aria-hidden="true"></i><span>Select area</span></button><button id="pickbtn" type="button" aria-pressed="false" title="Tap cells to add or remove them from the selection (on a computer, Shift-click works any time)"><i aria-hidden="true"></i><span>Pick cells</span></button>
           <button id="askbtn" type="button" title="Filter the cells by anything ACT measures"><i aria-hidden="true"></i><span>Find cells</span></button>
+          <button id="mmbtn" type="button" title="A print-ready page of the map on screen"><i aria-hidden="true"></i><span>Make a map</span></button>
           <button id="clearbtn" type="button" hidden>Clear selection</button>
         </div>
       </div>
@@ -1226,6 +1270,42 @@ body.stackui #levels.lvdock button:not(.lvh){padding:5px 10px !important}
 <div id="fcscrim"></div>
 <div id="fcpick" class="fcpop" role="dialog" aria-label="Add a filter" hidden><input type="search" id="fcq" placeholder="Filter by… (shelters, wetlands, birds)" aria-label="Search what to filter by"><div id="fclist"></div></div>
 <div id="fcedit" class="fcpop" role="dialog" aria-label="Choose values" hidden></div>
+<section id="mm" hidden aria-label="Make a map">
+  <header class="mmhd"><div><b>Make a map</b><span id="mmwhat"></span></div><button type="button" id="mmback">Back to the map</button></header>
+  <div class="mmmain">
+    <div id="mmctl">
+      <div class="mmg"><h3>Page</h3><div class="mmseg">
+        <button type="button" data-mmt="p" aria-pressed="true"><i style="width:14px;height:19px"></i>Letter, tall</button>
+        <button type="button" data-mmt="l" aria-pressed="false"><i style="width:22px;height:14px"></i>11×17, wide</button>
+        <button type="button" data-mmt="x" aria-pressed="false"><i style="width:15px;height:22px"></i>24×36 poster</button></div>
+        <button type="button" class="mmtg" role="switch" data-mmturn="1" aria-checked="true">Turn the map to fit the trail<i></i></button></div>
+      <div class="mmg"><h3>Words</h3>
+        <label for="mmkick">Top line</label><input type="text" id="mmkick">
+        <label for="mmttl">Title</label><input type="text" id="mmttl">
+        <label for="mmsub">Subtitle</label><input type="text" id="mmsub"></div>
+      <div class="mmg"><h3>Colours</h3><div class="mmsw">
+        <button type="button" data-mmr="sage" aria-pressed="true" aria-label="Sage greens"><span style="background:#E6E8D6"></span><span style="background:#C2C9AA"></span><span style="background:#8E9A73"></span><span style="background:#55623C"></span><span style="background:#1E2717"></span></button>
+        <button type="button" data-mmr="brown" aria-pressed="false" aria-label="Browns"><span style="background:#F2E7D3"></span><span style="background:#DEC095"></span><span style="background:#BA8B55"></span><span style="background:#7E5428"></span><span style="background:#3B240E"></span></button>
+        <button type="button" data-mmr="blue" aria-pressed="false" aria-label="Blues"><span style="background:#E3ECF2"></span><span style="background:#B4CDDC"></span><span style="background:#7CA3BC"></span><span style="background:#3F6E8C"></span><span style="background:#14324A"></span></button>
+        <button type="button" data-mmr="gray" aria-pressed="false" aria-label="Grays"><span style="background:#EDEDEA"></span><span style="background:#C9C9C5"></span><span style="background:#9A9A95"></span><span style="background:#5E5E5A"></span><span style="background:#1E1E1C"></span></button>
+        <button type="button" data-mmr="map" aria-pressed="false" class="mmasmap">As on the map</button></div></div>
+      <div class="mmg"><h3>On the page</h3>
+        <button type="button" class="mmtg" role="switch" data-mmg="num" aria-checked="true">Class numbers in the cells<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="glow" aria-checked="true">Soft edge around the cells<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="relief" aria-checked="true">Shaded relief<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="trail" aria-checked="true">Trail line<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="towns" aria-checked="true">Town and summit names<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="loc" aria-checked="true">Locator map<i></i></button>
+        <button type="button" class="mmtg" role="switch" data-mmg="scale" aria-checked="true">Scale bar and north arrow<i></i></button></div>
+      <div class="mmg"><h3>Notes</h3><p class="mmfine">Point out what matters. Add a note, then tap the map where it points. Drag a note to move it.</p><div id="mmnotes"></div><button type="button" id="mmaddn" class="mmadd" aria-pressed="false">+ Add a note</button></div>
+      <div class="mmg"><h3>Save</h3><div class="mmexp"><button type="button" id="mmjpg">JPG</button><button type="button" id="mmpdf">PDF</button></div>
+        <p class="mmfine">JPG at print size: 300 dpi for Letter and 11×17 (200 dpi for 11×17 on a phone), 200 dpi for the poster (110 on a phone). PDF opens your device's print window: choose Save as PDF, and the words stay real text.</p></div>
+    </div>
+    <div id="mmdesk"><div id="mmpage"></div></div>
+  </div>
+  <div id="mmtoast" role="status" hidden></div>
+</section>
+<div id="mmprintpage"></div>
 <dialog id="about">
   <div class="dlg">
     <h2>About this data</h2>
