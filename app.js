@@ -4353,11 +4353,18 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
      most of the trail; its own scale under the frame */
   /* the trail heads the map layers in the legend, drawn as on the map */
   if (on.trail){ ly += 4 * k; h += `<path d="M${tx},${ly}h${9 * k}" stroke="#FBFAF7" stroke-width="${3.6 * k}" stroke-linecap="round" opacity=".7"/><path d="M${tx},${ly}h${9 * k}" stroke="#6B3E1E" stroke-width="${1.5 * k}" stroke-dasharray="${2.6 * k} ${1.6 * k}"/><text x="${tx + 12 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">Appalachian Trail</text>`; ly += 8 * k; }
-  { const on2 = MMLAY.filter(id => MM.lay.has(id)); if (on2.length){ ly += 4 * k; on2.forEach((id, i) => { const l = LIVE.find(x => x.id === id), cx = tx, cy = ly + i * 12 * k, r = 4 * k;
+  { const on2 = MMLAY.filter(id => MM.lay.has(id)); if (on2.length){ ly += 4 * k; let cy = ly;
+    /* areas broken down by the kinds on the page: administrative areas by owner, maintained landscapes by type */
+    const vb = G.vb, inV = f => { const g = f.geometry; if (!g) return false; const rs = g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []; return rs.some(r => r.some(([lo, la]) => la >= vb[0] && la <= vb[1] && lo >= vb[2] && lo <= vb[3])); };
+    const kinds = id => { const fs = (MM.lf[id] && MM.lf[id].f) || [], got = new Set(); fs.forEach(f => { const p = f.properties || {}, key = id === 'lands' ? p.LEGEND3 : p.Type; if (key && !got.has(key) && inV(f)) got.add(key); });
+      return id === 'lands' ? LANDKEY.filter(x => got.has(x[0])).map(x => [x[1], x[2]]) : Object.keys(MLCOL).filter(t => got.has(t)).map(t => [t, MLCOL[t]]).concat([...got].filter(t => !MLCOL[t]).map(t => [t, '#B5A33A'])); };
+    on2.forEach(id => { const l = LIVE.find(x => x.id === id), cx = tx, r = 4 * k, sub = l.type === 'poly' ? kinds(id) : [];
       const sym = l.type === 'pt' ? `<g transform="translate(${cx},${cy - r}) scale(${(2 * r / 16).toFixed(3)})" color="${l.color}"><circle cx="8" cy="8" r="8" fill="${l.color}" stroke="#fff" stroke-width="1.4"/>${GLYPH[id] || ''}</g>`
-        : l.type === 'line' ? `<path d="M${cx},${cy}h${8 * k}" stroke="#2F7FC1" stroke-width="${1.4 * k}" stroke-dasharray="${3 * k} ${2 * k}"/>` : `<rect x="${cx}" y="${cy - 4 * k}" width="${8 * k}" height="${7 * k}" fill="${id === 'mland' ? '#B5A33A' : '#7D93AD'}" fill-opacity=".6" stroke="#4A4A46" stroke-width="${.4 * k}"/>`;
+        : l.type === 'line' ? `<path d="M${cx},${cy}h${8 * k}" stroke="#2F7FC1" stroke-width="${1.4 * k}" stroke-dasharray="${3 * k} ${2 * k}"/>` : sub.length ? '' : `<rect x="${cx}" y="${cy - 4 * k}" width="${8 * k}" height="${7 * k}" fill="${id === 'mland' ? '#B5A33A' : '#7D93AD'}" fill-opacity=".6" stroke="#4A4A46" stroke-width="${.4 * k}"/>`;
       const note = MM.lf[id] && MM.lf[id].far ? ' (zoom in on the page)' : '';
-      h += sym + `<text x="${cx + 12 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">${esc(l.name + note)}</text>`; }); ly += on2.length * 12 * k; } }
+      h += sym + `<text x="${sub.length ? cx : cx + 12 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}"${sub.length ? ' font-weight="600"' : ''} fill="#3F3C37">${esc(l.name + note)}</text>`; cy += 12 * k;
+      sub.forEach(([nm, col]) => { h += `<rect x="${cx + 4 * k}" y="${cy - 4 * k}" width="${8 * k}" height="${7 * k}" fill="${col}" fill-opacity="${id === 'mland' ? .7 : .45}" stroke="${id === 'mland' ? col : '#4A4A46'}" stroke-width="${.4 * k}"/><text x="${cx + 16 * k}" y="${cy + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37">${esc(nm)}</text>`; cy += 11 * k; }); });
+    ly = cy; } }
   /* the inset: the 14 trail states as one gray shape with white lines between them, the trail on it, and the area on the page
      outlined in white, turned as the page is turned, with "Area shown" written along it when there is room */
   if (on.loc){ const lo0 = -90.4, lo1 = -66.9, la0 = 30.3, la1 = 47.5, [mx0, my0] = mmMerc(lo0, la1, 4), [mx1, my1] = mmMerc(lo1, la0, 4), lw = (mmWide() ? 118 : 100) * k, sc = lw / (mx1 - mx0), lh = (my1 - my0) * sc;
