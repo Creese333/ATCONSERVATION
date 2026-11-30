@@ -1301,9 +1301,9 @@ body.mmon{overflow:hidden}
         <label for="mmttl">Title</label><input type="text" id="mmttl">
         <label for="mmsub">Subtitle</label><input type="text" id="mmsub"></div>
       <div class="mmg"><h3>Basemap</h3><div class="mmseg mmbase">
-        <button type="button" data-mmbase="relief" aria-pressed="true">Shaded relief</button><button type="button" data-mmbase="topo" aria-pressed="false">USGS topo</button><button type="button" data-mmbase="img" aria-pressed="false">Imagery</button>
-        <button type="button" data-mmbase="osm" aria-pressed="false">OpenStreetMap</button><button type="button" data-mmbase="none" aria-pressed="false">None</button></div>
-        <h3 class="mmsub">Tone</h3><div class="mmseg"><button type="button" data-mmfade="gray" aria-pressed="true">Gray</button><button type="button" data-mmfade="brown" aria-pressed="false">Brown</button><button type="button" data-mmfade="full" aria-pressed="false">Full color</button></div></div>
+        <button type="button" data-mmbase="relief" aria-pressed="false">Shaded relief</button><button type="button" data-mmbase="topo" aria-pressed="false">USGS topo</button><button type="button" data-mmbase="img" aria-pressed="false">Imagery</button>
+        <button type="button" data-mmbase="osm" aria-pressed="true">OpenStreetMap</button><button type="button" data-mmbase="none" aria-pressed="false">None</button></div>
+        <h3 class="mmsub">Tone</h3><div class="mmseg"><button type="button" data-mmfade="gray" aria-pressed="false">Gray</button><button type="button" data-mmfade="brown" aria-pressed="false">Brown</button><button type="button" data-mmfade="full" aria-pressed="true">Full color</button></div></div>
       <div class="mmg"><h3>Cells</h3><div class="mmseg mm2"><button type="button" data-mmext="corr" aria-pressed="true">A.T. corridor</button><button type="button" data-mmext="huc" aria-pressed="false">HUC10 watersheds</button></div>
         <p class="mmfine">HUC10 adds the watersheds around the trail, for the questions that have them. It changes ACT's map too.</p></div>
       <div class="mmg"><h3>Map layers</h3><div class="mmlay">
@@ -1313,11 +1313,11 @@ body.mmon{overflow:hidden}
         <button type="button" class="mmtg" role="switch" data-mmg="lab" aria-checked="false">Label the map layers<i></i></button>
         <p class="mmfine">Side trails and administrative areas show once the page is zoomed in to part of the trail.</p></div>
       <div class="mmg"><h3>Colors</h3><div class="mmsw">
-        <button type="button" data-mmr="sage" aria-pressed="true" aria-label="Sage greens"><span style="background:#E6E8D6"></span><span style="background:#C2C9AA"></span><span style="background:#8E9A73"></span><span style="background:#55623C"></span><span style="background:#1E2717"></span></button>
+        <button type="button" data-mmr="sage" aria-pressed="false" aria-label="Sage greens"><span style="background:#E6E8D6"></span><span style="background:#C2C9AA"></span><span style="background:#8E9A73"></span><span style="background:#55623C"></span><span style="background:#1E2717"></span></button>
         <button type="button" data-mmr="brown" aria-pressed="false" aria-label="Browns"><span style="background:#F2E7D3"></span><span style="background:#DEC095"></span><span style="background:#BA8B55"></span><span style="background:#7E5428"></span><span style="background:#3B240E"></span></button>
         <button type="button" data-mmr="blue" aria-pressed="false" aria-label="Blues"><span style="background:#E3ECF2"></span><span style="background:#B4CDDC"></span><span style="background:#7CA3BC"></span><span style="background:#3F6E8C"></span><span style="background:#14324A"></span></button>
         <button type="button" data-mmr="gray" aria-pressed="false" aria-label="Grays"><span style="background:#EDEDEA"></span><span style="background:#C9C9C5"></span><span style="background:#9A9A95"></span><span style="background:#5E5E5A"></span><span style="background:#1E1E1C"></span></button>
-        <button type="button" data-mmr="map" aria-pressed="false" class="mmasmap">As on the map</button></div>
+        <button type="button" data-mmr="map" aria-pressed="true" class="mmasmap">As on the map</button></div>
         <label class="mmop" for="mmop">Cell transparency <b id="mmopv">30%</b></label><input type="range" id="mmop" min="0" max="90" step="5" value="30"></div>
       <div class="mmg"><h3>On the page</h3>
         <button type="button" class="mmtg" role="switch" data-mmg="cells" aria-checked="true">Cells<i></i></button>
