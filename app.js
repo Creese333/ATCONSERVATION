@@ -4396,8 +4396,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const src = d.m.find ? 'Your filters in ACT' : ((S.q || d.m.q).src || (S.q || d.m.q).title), run = D.run ? ` · data as of ${D.run}` : '';
   /* no credits block; OpenStreetMap's licence asks for its credit wherever its map is shown, so that one line stays */
   const crl = MM.base === 'osm' ? ['© OpenStreetMap contributors'] : [];
-  /* landscape: the credit and scale bar sit above the blaze mark in the corner; portrait: the mark is beside them */
-  const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5 + (mmWide() ? 54 : 0)) * k, by = cy0 - (crl.length ? 24 : 6) * k;
+  const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5) * k, by = cy0 - (crl.length ? 24 : 6) * k;
   const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
   let bw0 = crl.length ? 110 * k : 0; h += '@@BPANEL@@';
@@ -4408,7 +4407,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     h += `<g transform="translate(${bx + len + 46 * k},${by - 4 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
   h += crSVG;
   /* the mark: a white trail blaze (the questions' painted blaze, traced as a vector so it prints sharp), "Appalachian Conservation Tool" under it */
-  { const bh = 30 * k, sc2 = bh / 220, bw2 = 80 * sc2, mx = W - 16 * k, my = H - 16 * k, tw = 104 * k, x0 = mx - tw / 2 - bw2 / 2, y0 = my - bh - 10 * k;
+  { const bh = 30 * k, sc2 = bh / 220, bw2 = 80 * sc2, mx = mmWide() ? px0 - 14 * k : W - 16 * k, my = H - 16 * k, tw = 104 * k,   /* landscape: the map's own corner, left of the side panel */ x0 = mx - tw / 2 - bw2 / 2, y0 = my - bh - 10 * k;
     h += `<g transform="translate(${x0.toFixed(1)},${y0.toFixed(1)}) scale(${sc2.toFixed(4)})"><path d="${MMBLAZE}" fill="#fff" fill-rule="evenodd" stroke="#2B2925" stroke-opacity=".5" stroke-width="${(1.1 / sc2 * k * .9).toFixed(2)}" paint-order="stroke" stroke-linejoin="round"/></g>`
       + `<text x="${mx - tw / 2}" y="${my}" text-anchor="middle" font-family="Jost" font-weight="600" font-size="${7.2 * k}" fill="#3F3C37">Appalachian Conservation Tool</text>`; }
   /* portrait: a small panel just big enough for the scale bar and north arrow (landscape has the full-height panel) */
