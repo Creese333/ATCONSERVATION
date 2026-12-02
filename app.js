@@ -4377,7 +4377,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     const ar = Math.abs(cn.reduce((a, q, i) => { const r = cn[(i + 1) % 4]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2, whole = ar > lw * lh * .45;
     if (!whole){ const c0 = [cn.reduce((a, q) => a + q[0], 0) / 4, cn.reduce((a, q) => a + q[1], 0) / 4], L = (i, j) => Math.hypot(cn[j][0] - cn[i][0], cn[j][1] - cn[i][1]);
       const m = Math.max(1, 5 * k / Math.min(L(0, 1), L(1, 2))), box = cn.map(q => [c0[0] + (q[0] - c0[0]) * m, c0[1] + (q[1] - c0[1]) * m]);   /* never smaller than a few points */
-      h += `<path d="M${box.map(pt).join('L')}Z" fill="none" stroke="#fff" stroke-width="${1.5 * k}" stroke-linejoin="miter"/>`;
+      h += `<path d="M${box.map(pt).join('L')}Z" fill="none" stroke="#FFEF00" stroke-width="${1.7 * k}" stroke-linejoin="miter"/>`;
       const lo2 = L(1, 2) * m, sh = L(0, 1) * m, ed = lo2 >= sh ? [box[1], box[2]] : [box[0], box[1]]; let ang = Math.atan2(ed[1][1] - ed[0][1], ed[1][0] - ed[0][0]) * 180 / Math.PI;
       while (ang > 90) ang -= 180; while (ang < -90) ang += 180; const fs = Math.min(7.5 * k, Math.min(lo2, sh) * .3);
       if (Math.max(lo2, sh) > 46 * k && fs > 3.5 * k) h += `<text transform="translate(${pt(c0)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-family="Jost" font-weight="600" font-size="${fs.toFixed(1)}" fill="#fff"><tspan x="0" dy="${(-.1 * fs).toFixed(1)}">Area</tspan><tspan x="0" dy="${(1 * fs).toFixed(1)}">shown</tspan></text>`; }
@@ -4394,7 +4394,8 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const src = d.m.find ? 'Your filters in ACT' : ((S.q || d.m.q).src || (S.q || d.m.q).title), run = D.run ? ` · data as of ${D.run}` : '';
   /* no credits block; OpenStreetMap's licence asks for its credit wherever its map is shown, so that one line stays */
   const crl = MM.base === 'osm' ? ['© OpenStreetMap contributors'] : [];
-  const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5) * k, by = cy0 - (crl.length ? 24 : 6) * k;
+  /* landscape: the credit and scale bar sit above the blaze mark in the corner; portrait: the mark is beside them */
+  const cy0 = H - (14 + Math.max(0, crl.length - 1) * 8.5 + (mmWide() ? 54 : 0)) * k, by = cy0 - (crl.length ? 24 : 6) * k;
   const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
   let bw0 = crl.length ? 110 * k : 0; h += '@@BPANEL@@';
@@ -4404,6 +4405,13 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     bw0 = Math.max(bw0, len + 46 * k + 11 * k);
     h += `<g transform="translate(${bx + len + 46 * k},${by - 4 * k}) rotate(${G.north.toFixed(1)})"><circle r="${11 * k}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}"/><path d="M0,${-8 * k}L${4.5 * k},${6 * k}L0,${3 * k}L${-4.5 * k},${6 * k}Z" fill="#4A4A46"/></g>`; }
   h += crSVG;
+  /* the mark: the question's trail blaze, with "Appalachian Conservation Tool" under it, in the bottom right corner */
+  { const bz = (getComputedStyle(document.documentElement).getPropertyValue('--blaze').match(/url\((['"]?)(data:[^'")]+)\1\)/) || [])[2];
+    if (bz){ const bh = 30 * k, bw2 = bh * 80 / 220, mx = W - 16 * k, my = H - 16 * k, hue = (S.q && S.q.hue) || '#821225', tw = 104 * k;
+      if (!mmWide()) h += `<rect x="${mx - tw - 6 * k}" y="${my - bh - 18 * k}" width="${tw + 14 * k}" height="${bh + 26 * k}" rx="${6 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>`;
+      h += `<mask id="mmbzm" style="mask-type:alpha" maskUnits="userSpaceOnUse"><image href="${bz}" x="${mx - tw / 2 - bw2 / 2}" y="${my - bh - 10 * k}" width="${bw2}" height="${bh}" preserveAspectRatio="none"/></mask>`
+        + `<rect x="${mx - tw / 2 - bw2 / 2}" y="${my - bh - 10 * k}" width="${bw2}" height="${bh}" fill="${hue}" mask="url(#mmbzm)"/>`
+        + `<text x="${mx - tw / 2}" y="${my}" text-anchor="middle" font-family="Jost" font-weight="600" font-size="${7.2 * k}" fill="#3F3C37">Appalachian Conservation Tool</text>`; } }
   /* portrait: a small panel just big enough for the scale bar and north arrow (landscape has the full-height panel) */
   h = h.replace('@@BPANEL@@', !mmWide() && bw0 ? `<rect x="${px0}" y="${by - 24 * k}" width="${(bx - px0) + bw0 + 14 * k}" height="${H - by + 18 * k}" rx="${8 * k}" fill="#F3F1EC" opacity="${pop}" filter="url(#mmsoft)"/>` : '');
   /* notes with leader arrows */
