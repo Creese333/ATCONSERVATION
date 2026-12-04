@@ -4156,12 +4156,23 @@ function mmGather(){ const m = S.m, lv = dispLevel(), L_ = D.levels[lv], bd = ma
   const s0 = bd.getSouth(), n0 = bd.getNorth(), w0 = bd.getWest(), e0 = bd.getEast(), ph = (n0 - s0) * 1.5, pw = (e0 - w0) * 1.5;   /* cells well beyond the view too, for zooming out on the page */
   for (let c = 0; c < L_.id.length; c++){ if (!inSec(lv, c)) continue; const p = L_.c[c]; if (p[0] < s0 - ph || p[0] > n0 + ph || p[1] < w0 - pw || p[1] > e0 + pw) continue;
     let v; try { v = m.get(lv, c); } catch (x){ v = null; } if (v == null) continue; cells.push({c, v, inv:p[0] >= s0 && p[0] <= n0 && p[1] >= w0 && p[1] <= e0}); }
-  if (cells.length > 6000){ cells.sort((a, b) => b.inv - a.inv); cells.length = 6000; }
+  /* every cell in view is kept (a cap here once dropped part of New England from a whole-trail 1 sq mi map); only the extra cells beyond the view are limited */
+  { const nv = cells.filter(x => x.inv).length; if (cells.length > Math.max(6000, nv)){ cells.sort((a, b) => b.inv - a.inv); cells.length = Math.max(6000, nv); } }
   let cls, legend, kind;
   if (m.find){ kind = 'find'; legend = [{name:m.find.qf ? 'Matches the filters' : 'Recorded here'}]; cls = () => 0; }
   else if (m.kind === 'cat'){ kind = 'cat'; const used = new Map(); cells.forEach(x => used.set(x.v, (used.get(x.v) || 0) + 1));
     const order = [...used.keys()].sort((a, b) => used.get(b) - used.get(a)), ix = new Map(order.map((v, i) => [v, i]));
     legend = order.map(v => ({name:show(m, v), col:colorOf(m, lv, v)})); cls = v => ix.get(v); }
+  else if (m.colorFn && m.legendFn){ kind = 'num';
+    /* measures with their own colors (year first recorded, flowering dates, weather and climate, land protected…): the page uses the
+       dashboard's own legend rows and colors, so the cells match the map exactly */
+    const tmp = document.createElement('div'); tmp.innerHTML = m.legendFn(lv);
+    const rows = [...tmp.querySelectorAll('.row')].map(r => { const i = r.querySelector('i'), sp = r.querySelector('span'); return {col:i ? i.style.background || i.style.backgroundColor : '', name:sp ? sp.textContent.trim() : r.textContent.trim()}; }).filter(r => r.col && r.name);
+    const norm = c => { const t = document.createElement('i'); t.style.color = c; document.body.appendChild(t); const v = getComputedStyle(t).color; t.remove(); return v; };
+    const nr = rows.map(r => norm(r.col)), memo = new Map();
+    cls = v => { const c = colorOf(m, lv, v); if (c == null) return 0; if (memo.has(c)) return memo.get(c); let i = nr.indexOf(norm(c));
+      if (i < 0){ rows.push({col:c, name:show(m, v)}); nr.push(norm(c)); i = rows.length - 1; } memo.set(c, i); return i; };
+    cells.forEach(x => cls(x.v)); legend = rows.map(r => ({name:r.name, rng:'', col:r.col})); }
   else { kind = 'num'; const L = fcClasses(m, lv); legend = L.map(x => ({name:x.name, rng:x.rng, col:x.col})); cls = v => Math.max(0, fcClass(m, lv, v)); }
   cells.forEach(x => { x.k = cls(x.v); const g = L_.g[x.c]; let la = g[0] / 1e5, lo = g[1] / 1e5; x.p = [[lo, la]]; for (let i = 2; i < g.length; i += 2){ la += g[i] / 1e5; lo += g[i + 1] / 1e5; x.p.push([lo, la]); } x.ll = L_.c[x.c]; });
   const vis = cells.filter(x => x.inv), bb = vis.length ? vis.reduce((a, x) => { x.p.forEach(([lo, la]) => { a[0] = Math.min(a[0], la); a[1] = Math.max(a[1], la); a[2] = Math.min(a[2], lo); a[3] = Math.max(a[3], lo); }); return a; }, [90, -90, 180, -180]) : [s0, n0, w0, e0];
@@ -4225,7 +4236,7 @@ function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
       const best = Math.max(...sc.map(x => x[1])); MM.thKey = key; MM.th = sc.filter(x => x[1] >= best * .98).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]))[0][0] * Math.PI / 180; }
     th = MM.th; }
   const co = Math.cos(th), si = Math.sin(th), R = pts.map(([x, y]) => [(x - mx) * co - (y - my) * si, (x - mx) * si + (y - my) * co]);
-  const x0 = Math.min(...R.map(q => q[0])), x1 = Math.max(...R.map(q => q[0])), y0 = Math.min(...R.map(q => q[1])), y1 = Math.max(...R.map(q => q[1]));
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; R.forEach(q => { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; });   /* a loop: spreading tens of thousands of points overflows the stack */
   const s = Math.min(box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0)), ox = box.x + (box.w - (x1 - x0) * s) / 2 - x0 * s, oy = box.y + (box.h - (y1 - y0) * s) / 2 - y0 * s;
   /* page = s * rot(merc - m) + o, as one SVG matrix */
   /* then the zoom and pan set on the page: zoom about the map box's centre, pan in page units */
