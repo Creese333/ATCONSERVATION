@@ -1136,6 +1136,8 @@ body.mmon{overflow:hidden}
 .mmadd{border:1px dashed #5A7394;background:none;border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;color:#CFE6F5;cursor:pointer}
 .mmadd[aria-pressed=true]{border-color:#3DD6F5;color:#3DD6F5}
 .mmexp{display:flex;gap:8px;margin-bottom:8px}.mmexp button{flex:1;border:0;border-radius:6px;padding:10px;font:inherit;font-weight:700;cursor:pointer;background:#3DD6F5;color:#0B1B2E}
+.mmd3back{margin-top:8px;background:none;border:1px solid #3DD6F5;color:#3DD6F5;border-radius:8px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+#mm button:disabled,#mm input:disabled{opacity:.35;cursor:not-allowed}
 .mmsw button:disabled{opacity:.35;cursor:not-allowed}
 .mmexp button:disabled{opacity:.55;cursor:wait}
 .mmbase{grid-template-columns:repeat(3,1fr)}.mm2{grid-template-columns:1fr 1fr}
@@ -1306,6 +1308,11 @@ body.mmon{overflow:hidden}
   <header class="mmhd"><div><b>Make a map</b><span id="mmwhat"></span></div><button type="button" id="mmback">Back to the map</button></header>
   <div class="mmmain">
     <div id="mmctl">
+      <div class="mmg" id="mmd3g" hidden><h3>View</h3>
+        <button type="button" class="mmtg" role="switch" id="mmd3sw" aria-checked="false">Use the 3D view from the map<i></i></button>
+        <p class="mmfine" id="mmd3txt"></p>
+        <p class="mmfine" id="mmd3note" hidden>In 3D the page shows the map as it is on screen, with its basemap, cells and trail, so the basemap, tone, color and cell settings below apply to flat pages only.</p>
+        <button type="button" class="mmd3back" id="mmd3back">Back to the map to set the view</button></div>
       <div class="mmg"><h3>Page</h3><div class="mmseg">
         <button type="button" data-mmt="p" aria-pressed="true"><i style="width:14px;height:18px"></i>Letter portrait</button>
         <button type="button" data-mmt="L" aria-pressed="false"><i style="width:18px;height:14px"></i>Letter landscape</button>

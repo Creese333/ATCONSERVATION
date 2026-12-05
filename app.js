@@ -4205,7 +4205,7 @@ function mmLayerSVG(G, F, pass){ let h = ''; const LB = [], k = G.k, w = n => (n
       polys.forEach(rings => { if (!rings[0] || !rings[0].some(([lo, la]) => inV(lo, la))) return; h += `<path d="${rings.map(r => 'M' + r.map(([lo, la]) => F(lo, la)).join('L') + 'Z').join('')}" fill="${col}" fill-opacity="${id === 'mland' ? .55 : .28}" fill-rule="evenodd" stroke="${id === 'mland' ? col : '#4A4A46'}" stroke-width="${w(id === 'mland' ? .5 : .35)}"/>`; }); });
     if (pass === 'area' && l.type === 'line') fs.forEach(f => { const g = f.geometry; if (!g) return; const ls = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       ls.forEach(c => { if (!c.some(([lo, la]) => inV(lo, la))) return; h += `<path d="M${c.map(([lo, la]) => F(lo, la)).join('L')}" fill="none" stroke="#2F7FC1" stroke-width="${w(.8)}" stroke-dasharray="${w(2.5)} ${w(1.5)}"/>`; }); });
-    if (pass === 'pt' && l.type === 'pt'){ let n = 0; const r = 3.4 * k; fs.forEach(f => { if (n > 800) return; const [lo, la] = f.geometry.coordinates; if (!inV(lo, la)) return; const [x, y] = G.P(lo, la); if (x < 0 || y < 0 || x > G.W || y > G.H) return; n++;
+    if (pass === 'pt' && l.type === 'pt'){ let n = 0; const r = 3.4 * k; fs.forEach(f => { if (n > 800) return; const [lo, la] = f.geometry.coordinates; if (!inV(lo, la) || (G.seen && !G.seen(lo, la))) return; const [x, y] = G.P(lo, la); if (x < 0 || y < 0 || x > G.W || y > G.H) return; n++;
       h += `<g transform="translate(${(x - r).toFixed(1)},${(y - r).toFixed(1)}) scale(${(2 * r / 16).toFixed(3)})" color="${l.color}"><circle cx="8" cy="8" r="8" fill="${l.color}" stroke="#fff" stroke-width="1.4"/>${GLYPH[id] || ''}</g>`;
       if (MM.on.lab) LB.push({n:featName(l, f.properties || {}), x:x + r + 2 * k, y:y + 2.6 * k, fs:6.6 * k, col:l.color, pt:1}); }); }
     /* names of areas and side trails: once each, at the middle of the biggest piece on the page */
@@ -4222,7 +4222,35 @@ function mmLayerSVG(G, F, pass){ let h = ''; const LB = [], k = G.k, w = n => (n
       h += `<text x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" font-family="Atkinson Hyperlegible Next" font-size="${b.fs.toFixed(1)}"${b.mid ? ' text-anchor="middle"' : ''}${b.it ? ' font-style="italic"' : ''}${b.pt ? '' : ' font-weight="600"'} fill="${b.col}" paint-order="stroke" stroke="#FBFAF7" stroke-width="${(2 * k).toFixed(1)}" stroke-linejoin="round">${esc(b.n)}</text>`; }); }
   return h; }
 /* the page's geometry: every map point goes Mercator pixels -> turned -> scaled into the map box */
-function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
+/* 3D: the page shows a picture of the live 3D map, cropped to fill the page; places, points and notes are put on it with the
+   map's own projection, so they sit on the tilted ground */
+function mmGeo3(){ const t = MMT[MM.t], W = t.W, H = t.H, k = t.k, ml = map.ml, I = MM.d3img, sc = Math.max(W / I.cw, H / I.ch), ox = (W - I.cw * sc) / 2, oy = (H - I.ch * sc) / 2;
+  const P = (lon, lat) => { const q = ml.project([lon, lat]); return [ox + q.x * sc, oy + q.y * sc]; };
+  const inv = (px, py) => { const ll = ml.unproject([(px - ox) / sc, (py - oy) / sc]); return [ll.lng, ll.lat]; };
+  const c = ml.getCenter(), a = P(c.lng, c.lat), b = P(c.lng + 1 / (69.17 * Math.cos(c.lat * Math.PI / 180)), c.lat), bd = ml.getBounds();
+  const G = {W, H, k, z:10, M:[1, 0, 0, 1, 0, 0], s:1, P, inv, box:{x:0, y:0, w:W, h:H}, north:-ml.getBearing(), ptPerMile:Math.max(.01, Math.hypot(b[0] - a[0], b[1] - a[1])), c0:[W / 2, H / 2], d3:true,
+    img:{url:I.url, x:ox, y:oy, w:I.cw * sc, h:I.ch * sc}};
+  G.vb = [bd.getSouth(), bd.getNorth(), bd.getWest(), bd.getEast()]; G.foot = [[bd.getWest(), bd.getNorth()], [bd.getEast(), bd.getNorth()], [bd.getEast(), bd.getSouth()], [bd.getWest(), bd.getSouth()]];
+  /* a place counts only if it is really on the visible ground (not behind the horizon) */
+  G.seen = (lon, lat) => { const q = ml.project([lon, lat]); if (q.x < 0 || q.y < 0 || q.x > I.cw || q.y > I.ch) return false; const r = ml.unproject(q); return Math.abs(r.lng - lon) + Math.abs(r.lat - lat) < .05; };
+  return G; }
+/* the live map's picture: at screen size for the page on screen, at print size (as far as the device allows) for saving */
+async function mmD3Shot(print){ const ml = map.ml, cv = ml.getCanvas(), el = ml.getContainer(), cw = el.clientWidth, ch = el.clientHeight, pr0 = ml.getPixelRatio ? ml.getPixelRatio() : devicePixelRatio;
+  const idle = () => new Promise(ok => { const t = setTimeout(ok, 15000); if (ml.loaded() && ml.areTilesLoaded()){ clearTimeout(t); ok(); } else ml.once('idle', () => { clearTimeout(t); ok(); }); });
+  const grab = () => new Promise(ok => { ml.once('render', () => { try { ok(cv.toDataURL('image/jpeg', .92)); } catch (x){ ok(null); } }); ml.triggerRepaint(); });
+  let url = null;
+  try { if (print && ml.setPixelRatio){ const t = MMT[MM.t], want = Math.max(t.inch[0], t.inch[1]) * (VW() <= 860 ? 200 : 300), lim = Math.min(8192, (ml.painter && ml.painter.context && ml.painter.context.maxTextureSize) || 4096);
+      ml.setPixelRatio(Math.max(pr0, Math.min(want / Math.max(cw, ch), lim / Math.max(cw, ch)))); }
+    await idle(); url = await grab(); }
+  finally { if (print && ml.setPixelRatio) ml.setPixelRatio(pr0); }
+  if (url) MM.d3img = {url, cw, ch}; return !!url; }
+function mmD3Text(){ const ml = map.ml, b = ((ml.getBearing() % 360) + 360) % 360, dirs = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
+  return `Tilted ${Math.round(ml.getPitch())}°, facing ${dirs[Math.round(b / 22.5) % 16]}. To change it, go back to the map and tilt or turn it there.`; }
+function mmD3Sync(){ const on = !!MM.d3, g = $('#mmd3g'); if (g) g.hidden = !map.is3D(); const sw = $('#mmd3sw'); if (sw) sw.setAttribute('aria-checked', on); const tx = $('#mmd3txt'); if (tx && map.is3D()) tx.textContent = mmD3Text();
+  /* in 3D the page shows the live map as it is (its basemap, cells and trail): the flat-page settings step aside */
+  document.querySelectorAll('#mm [data-mmbase],#mm [data-mmfade],#mm [data-mmr],#mm [data-mmturn],#mm [data-mmz],#mm [data-mmtrail],#mm [data-mmext],#mm [data-mmg="cells"],#mm [data-mmg="num"],#mm [data-mmg="glow"],#mm [data-mmg="scale"],#mm [data-mml="sidetrails"],#mm [data-mml="lands"],#mm [data-mml="mland"],#mmop').forEach(b => { b.disabled = on; });
+  const n = $('#mmd3note'); if (n) n.hidden = !on; }
+function mmGeo(){ if (MM.d3 && MM.d3img) return mmGeo3(); const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
   const box = mmWide() ? {x:W * .03, y:H * .08, w:W * .74, h:H * .86} : {x:W * .44, y:H * .035, w:W * .52, h:H * .9};
   const z = 10, pts = d.vis.length ? d.vis.flatMap(x => x.p.map(([lo, la]) => mmMerc(lo, la, z))) : [mmMerc(d.bb[2], d.bb[0], z), mmMerc(d.bb[3], d.bb[1], z)];
   const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
@@ -4253,7 +4281,7 @@ function mmGeo(){ const d = MM.data, t = MMT[MM.t], W = t.W, H = t.H, k = t.k;
    zoom fine enough to print (about two tile pixels per point on the page) */
 let MMRT = 0; const PTRS = new Map();
 /* zoom the page's map by f, keeping the page point (qx, qy) still */
-function mmZoomAt(qx, qy, f){ const V = MM.view, G = mmGeo(), z2 = Math.max(.35, Math.min(12, V.z * f)), c = G.c0;
+function mmZoomAt(qx, qy, f){ if (MM.d3) return; const V = MM.view, G = mmGeo(), z2 = Math.max(.35, Math.min(12, V.z * f)), c = G.c0;
   V.dx = qx - c[0] - z2 * (qx - c[0] - V.dx) / V.z; V.dy = qy - c[1] - z2 * (qy - c[1] - V.dy) / V.z; V.z = z2; }
 async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B || !B[1]){ MM.relief = null; return; }
   const G = mmGeo(), vb = G.vb, zt0 = Math.min(B[3], Math.max(5, 10 + Math.ceil(Math.log2(Math.max(.01, G.s / .5)))));
@@ -4303,12 +4331,12 @@ function mmPlaces(G){ const L = mmPlaceList(); if (!L) return []; const out = []
   /* cities go first, biggest first; zoomed far out, only the bigger ones */
   const tiers = ppm < 1.5 ? ['city', 'mark'] : ppm < 4 ? ['city', 'mark', 'town'] : ['mark', 'town', 'summit', 'city'], minPop = ppm < .6 ? 40 : ppm < 1.5 ? 25 : 0;
   tiers.forEach(tier => L.forEach(x => { if (x.tier !== tier || (tier === 'city' && x.pop < minPop)) return; if (x.la < G.vb[0] || x.la > G.vb[1] || x.lo < G.vb[2] || x.lo > G.vb[3]) return;
-    const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (mmWide() ? px + (x.n.length * 4.6 + 8) * G.k > G.W * .775 : px < G.W * .42 && (py < G.H * .6 || py > G.H - 80 * G.k)) return;   /* not under the title and legend */ if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
+    if (G.seen && !G.seen(x.lo, x.la)) return; const [px, py] = G.P(x.lo, x.la); if (px < 10 || py < 10 || px > G.W - 10 || py > G.H - 10) return; if (mmWide() ? px + (x.n.length * 4.6 + 8) * G.k > G.W * .775 : px < G.W * .42 && (py < G.H * .6 || py > G.H - 80 * G.k)) return;   /* not under the title and legend */ if (out.some(o => Math.hypot(o.x - px, o.y - py) < min)) return;
     out.push({n:x.n, x:px, y:py, pk:tier === 'summit', mk:tier === 'mark', big:tier === 'city'}); }));
   return out; }
 function mmWrap(text, n){ const out = []; let line = ''; String(text).split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > n){ if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
 function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = MM.on, nC = d.kind === 'num' ? d.legend.length : d.kind === 'find' ? 1 : d.legend.length;
-  const cols = d.kind === 'cat' || MM.ramp === 'map' || d.kind === 'find' ? (d.kind === 'find' ? ['#3DA5C8'] : d.legend.map(x => x.col)) : mmRampN(MMRAMP[MM.ramp], nC);
+  const cols = d.kind === 'cat' || MM.ramp === 'map' || MM.d3 || d.kind === 'find' ? (d.kind === 'find' ? ['#3DA5C8'] : d.legend.map(x => x.col)) : mmRampN(MMRAMP[MM.ramp], nC);
   const M = G.M.map(n => +n.toFixed(6)).join(','), z = G.z, F = (lo, la) => mmMerc(lo, la, z).map(n => n.toFixed(1)).join(',');
   const dark = i => { const h = cols[i] || '#888', r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return .299 * r + .587 * g + .114 * b < 140; };
   const v = MM.text, fnt = MM.fonts && forExport ? `<style>${MM.fonts}</style>` : '';
@@ -4320,19 +4348,20 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     <filter id="mmsoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${6 * k}"/></filter>
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
-  const R = MM.relief; if (MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' ? 1 : .9}"/>`; }
+  if (G.d3){ h += `</g><image href="${G.img.url}" x="${G.img.x.toFixed(1)}" y="${G.img.y.toFixed(1)}" width="${G.img.w.toFixed(1)}" height="${G.img.h.toFixed(1)}" preserveAspectRatio="none"/><g>`; }
+  const R = MM.relief; if (!G.d3 && MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' ? 1 : .9}"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
-  if (on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
-  if (on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
-  if (MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter(p => p[1] >= G.vb[0] - .3 && p[1] <= G.vb[1] + .3 && p[0] >= G.vb[2] - .3 && p[0] <= G.vb[3] + .3); if (c.length > 1) h += `<path d="M${c.map(p => F(p[0], p[1])).join('L')}" fill="none" stroke="#9C9486" stroke-width="${(.9 * k / G.s).toFixed(3)}" stroke-dasharray="${(5 * k / G.s).toFixed(3)} ${(3 * k / G.s).toFixed(3)}" opacity=".8"/>`; });
-  h += mmLayerSVG(G, F, 'area');
-  if (on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1){ const d2 = 'M' + seg.map(p => F(p[1], p[0])).join('L'), u = n => (n * k / G.s).toFixed(3);
+  if (!G.d3 && on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
+  if (!G.d3 && on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
+  if (!G.d3 && MMST) MMST.features.forEach(f => { const c = f.geometry.coordinates.filter(p => p[1] >= G.vb[0] - .3 && p[1] <= G.vb[1] + .3 && p[0] >= G.vb[2] - .3 && p[0] <= G.vb[3] + .3); if (c.length > 1) h += `<path d="M${c.map(p => F(p[0], p[1])).join('L')}" fill="none" stroke="#9C9486" stroke-width="${(.9 * k / G.s).toFixed(3)}" stroke-dasharray="${(5 * k / G.s).toFixed(3)} ${(3 * k / G.s).toFixed(3)}" opacity=".8"/>`; });
+  if (!G.d3) h += mmLayerSVG(G, F, 'area');
+  if (!G.d3 && on.trail) (D.trail || []).forEach(l => { const seg = l.filter(p => p[0] >= G.vb[0] - .2 && p[0] <= G.vb[1] + .2 && p[1] >= G.vb[2] - .2 && p[1] <= G.vb[3] + .2); if (seg.length > 1){ const d2 = 'M' + seg.map(p => F(p[1], p[0])).join('L'), u = n => (n * k / G.s).toFixed(3);
     /* a soft light halo under a brown dash, so the trail reads over any basemap and cell colour */
     h += `<path d="${d2}" fill="none" stroke="#FBFAF7" stroke-width="${u(3.6)}" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/><path d="${d2}" fill="none" stroke="#6B3E1E" stroke-width="${u(1.5)}" stroke-linejoin="round" stroke-dasharray="${u(4)} ${u(2.2)}"/>`; } });
   h += '</g>';
   h += mmLayerSVG(G, F, 'pt');
   /* class numbers, upright */
-  if (on.cells && on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
+  if (!G.d3 && on.cells && on.num && d.kind === 'num' && d.cells.length < 900){ const fs = Math.min(9 * k, Math.max(3.2 * k, Math.sqrt(LV[d.lv].acres / 640) * G.ptPerMile * .42));
     d.cells.forEach(x => { const [px, py] = G.P(x.ll[1], x.ll[0]); h += `<text x="${px.toFixed(1)}" y="${(py + fs * .35).toFixed(1)}" font-family="Jost" font-weight="600" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="${dark(x.k) ? '#F3F1EC' : '#3D4535'}">${x.k + 1}</text>`; }); }
   if (on.towns) mmPlaces(G).forEach(p => { h += p.pk || p.mk ? `<text x="${p.x}" y="${p.y}" font-family="Source Serif 4" font-style="italic" font-size="${(p.mk ? 8 : 7) * k}" fill="#5E5A52" text-anchor="middle" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.2 * k}">${esc(p.n)}</text>`
     : p.big ? `<circle cx="${p.x}" cy="${p.y}" r="${2.4 * k}" fill="#3F3C37" stroke="#fff" stroke-width="${.8 * k}"/><text x="${p.x + 5 * k}" y="${p.y + 3.4 * k}" font-family="Atkinson Hyperlegible Next" font-weight="600" font-size="${8.6 * k}" fill="#2B2925" paint-order="stroke" stroke="#F3F1EC" stroke-width="${2.4 * k}">${esc(p.n)}</text>`
@@ -4365,7 +4394,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* the inset: the 14 trail states and the trail, fitted to their shape; the area on the page boxed in red unless the page shows
      most of the trail; its own scale under the frame */
   /* the trail heads the map layers in the legend, drawn as on the map */
-  if (on.trail){ ly += 4 * k; h += `<path d="M${tx},${ly}h${9 * k}" stroke="#FBFAF7" stroke-width="${3.6 * k}" stroke-linecap="round" opacity=".7"/><path d="M${tx},${ly}h${9 * k}" stroke="#6B3E1E" stroke-width="${1.5 * k}" stroke-dasharray="${2.6 * k} ${1.6 * k}"/><text x="${tx + 12 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">Appalachian Trail</text>`; ly += 8 * k; }
+  if (on.trail && !G.d3){ ly += 4 * k; h += `<path d="M${tx},${ly}h${9 * k}" stroke="#FBFAF7" stroke-width="${3.6 * k}" stroke-linecap="round" opacity=".7"/><path d="M${tx},${ly}h${9 * k}" stroke="#6B3E1E" stroke-width="${1.5 * k}" stroke-dasharray="${2.6 * k} ${1.6 * k}"/><text x="${tx + 12 * k}" y="${ly + 3 * k}" font-family="Atkinson Hyperlegible Next" font-size="${7.4 * k}" fill="#3F3C37">Appalachian Trail</text>`; ly += 8 * k; }
   { const on2 = MMLAY.filter(id => MM.lay.has(id)); if (on2.length){ ly += 4 * k; let cy = ly;
     /* areas broken down by the kinds on the page: administrative areas by owner, maintained landscapes by type */
     const vb = G.vb, inV = f => { const g = f.geometry; if (!g) return false; const rs = g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []; return rs.some(r => r.some(([lo, la]) => la >= vb[0] && la <= vb[1] && lo >= vb[2] && lo <= vb[3])); };
@@ -4386,7 +4415,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     h += `<g fill="#9C9A94" stroke="#fff" stroke-width="${.7 * k}" stroke-linejoin="round">` + MMSTP.map(([, rings]) => `<path d="${rings.map(r => { let d = ''; for (let i = 0; i < r.length; i += 2) d += (i ? 'L' : 'M') + pt(IP(r[i], r[i + 1])); return d + 'Z'; }).join('')}"/>`).join('') + '</g>';
     (D.trail || []).forEach(l => { h += `<path d="M${l.filter((p, i) => i % 5 === 0 || i === l.length - 1).map(p => pt(IP(p[1], p[0]))).join('L')}" fill="none" stroke="#45423C" stroke-width="${.8 * k}" stroke-linejoin="round" opacity=".75"/>`; });
     /* the page's own outline, carried back onto the inset */
-    const cn = [[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => { const [lo, la] = G.inv(x, y); return IP(lo, la); });
+    const cn = (G.foot || [[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => G.inv(x, y))).map(([lo, la]) => IP(lo, la));
     const ar = Math.abs(cn.reduce((a, q, i) => { const r = cn[(i + 1) % 4]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2, whole = ar > lw * lh * .45;
     if (!whole){ const c0 = [cn.reduce((a, q) => a + q[0], 0) / 4, cn.reduce((a, q) => a + q[1], 0) / 4], L = (i, j) => Math.hypot(cn[j][0] - cn[i][0], cn[j][1] - cn[i][1]);
       const m = Math.max(1, 5 * k / Math.min(L(0, 1), L(1, 2))), box = cn.map(q => [c0[0] + (q[0] - c0[0]) * m, c0[1] + (q[1] - c0[1]) * m]);   /* never smaller than a few points */
@@ -4411,7 +4440,8 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   const crSVG = crl.map((ln, i) => `<text x="${bx}" y="${cy0 + i * 8.5 * k}" font-family="Atkinson Hyperlegible Next" font-size="${6.2 * k}" fill="#8A857B">${esc(ln)}</text>`).join('');
   /* a small panel of its own behind the scale bar and credits */
   let bw0 = crl.length ? 110 * k : 0; h += '@@BPANEL@@';
-  if (on.scale){ const steps = [.5, 1, 2, 5, 10, 20, 50, 100, 200], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, fit = mmWide() ? W * .975 - bx - 62 * k : 0, mi = (fit ? [...steps].reverse().find(x => x * G.ptPerMile <= fit) : 0) || steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
+  if (G.d3) h += `<text x="${bx}" y="${by}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#5E5A52">${esc('3D view, tilted ' + Math.round(map.ml.getPitch()) + '°. Distances vary across the page.')}</text>`;
+  if (on.scale && !G.d3){ const steps = [.5, 1, 2, 5, 10, 20, 50, 100, 200], want = (mmWide() ? 110 : 90) * k / G.ptPerMile, fit = mmWide() ? W * .975 - bx - 62 * k : 0, mi = (fit ? [...steps].reverse().find(x => x * G.ptPerMile <= fit) : 0) || steps.find(x => x * G.ptPerMile >= 70 * k) || 100, len = mi * G.ptPerMile;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${mi / 2}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${mi}</text><text x="${bx + len + 5 * k}" y="${by + 2.4 * k}">${mi === 1 ? 'mile' : 'miles'}</text></g>`;
     bw0 = Math.max(bw0, len + 46 * k + 11 * k);
@@ -4431,7 +4461,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   return h + '</svg>'; }
 function mmDraw(){ if (!MM.data) return; const desk = $('#mmdesk'), t = MMT[MM.t];
   /* categories (wetland type, land cover…) keep their own colors: the color sets are greyed out, with a line saying why */
-  { const cat = MM.data.kind === 'cat'; document.querySelectorAll('[data-mmr]').forEach(b => { if (b.dataset.mmr !== 'map') b.disabled = cat; }); const n = $('#mmrnote'); if (n) n.hidden = !cat; } $('#mmpage').innerHTML = mmSVG(false);
+  { const cat = MM.data.kind === 'cat'; document.querySelectorAll('[data-mmr]').forEach(b => { if (b.dataset.mmr !== 'map') b.disabled = cat || !!MM.d3; }); const n = $('#mmrnote'); if (n) n.hidden = !cat; } $('#mmpage').innerHTML = mmSVG(false);
   const r = desk.getBoundingClientRect(), sc = Math.min((r.width - 24) / t.W, (r.height - 24) / t.H), svg = $('#mmsvg');
   svg.style.width = Math.max(50, t.W * sc) + 'px'; svg.style.height = Math.max(50, t.H * sc) + 'px'; svg.classList.toggle('placing', MM.placing);
   $('#mmnotes').innerHTML = MM.notes.map((n, i) => `<div class="mmnote"><input type="text" data-mnt="${i}" value="${esc(n.text)}" aria-label="Note ${i + 1}"><button type="button" data-mnd="${i}" aria-label="Remove note ${i + 1}">×</button></div>`).join(''); }
@@ -4442,6 +4472,7 @@ async function mmOpen(){ closeTools(); MM.data = mmGather();
   MM.view = {z:1, dx:0, dy:0}; $('#mmwhat').textContent = `${d.title} · ${d.vis.length} ${d.size} cells in view${d.where ? ' · ' + d.where : ''}`;
   if (!document.getElementById('mmfontlink')){ const l = document.createElement('link'); l.id = 'mmfontlink'; l.rel = 'stylesheet'; l.href = MMFONTCSS; document.head.appendChild(l); }
   placesLoad(); mmExtSync();
+  MM.d3img = null; MM.d3 = map.is3D() && map.ml.getPitch() > 1; if (MM.d3 && !(await mmD3Shot(false))) MM.d3 = false; mmD3Sync();
   /* the buttons always show what the page will draw */
   [['mmbase', MM.base], ['mmfade', MM.fade], ['mmr', MM.ramp], ['mmt', MM.t]].forEach(([k, v]) => document.querySelectorAll(`[data-${k}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v))); document.querySelectorAll('[data-mml]').forEach(b => b.setAttribute('aria-pressed', MM.lay.has(b.dataset.mml))); mmLayersLoad().then(mmDraw); document.body.classList.add('mmon'); $('#mm').hidden = false; mmDraw(); setTimeout(() => $('#mmback').focus(), 30);
   mmRelief().then(mmDraw); const w = setInterval(() => { if (PLACES && PLACES.st === 'done'){ clearInterval(w); mmDraw(); } }, 500); setTimeout(() => clearInterval(w), 15000);
@@ -4462,7 +4493,7 @@ async function mmFonts(){ if (MM.fonts != null) return; try {
    lays them out on screen; only the rest goes through an SVG picture (fonts inside an SVG picture are not used by every browser,
    which made saved words differ from the screen) */
 async function mmPicture(what){ clearTimeout(MMRT); await mmLayersLoad(); const t = MMT[MM.t], phone = VW() <= 860, dpi = t.dpi[phone ? 1 : 0], w = Math.round(t.inch[0] * dpi), h = Math.round(t.inch[1] * dpi);
-  alert0(`Making a ${t.name} ${what} at ${dpi} dpi…`); await mmRelief();
+  alert0(`Making a ${t.name} ${what} at ${dpi} dpi…`); if (MM.d3) await mmD3Shot(true); else await mmRelief();
   const host = document.createElement('div'); host.style.cssText = `position:fixed;left:-100000px;top:0;width:${t.W}px;height:${t.H}px;overflow:hidden;pointer-events:none`;
   host.innerHTML = mmSVG(true); document.body.appendChild(host);
   try {
@@ -4516,6 +4547,8 @@ const DOCTITLE = document.title;
     else if (b.dataset.mmturn){ MM.turn = !MM.turn; b.setAttribute('aria-checked', MM.turn); MM.view = {z:1, dx:0, dy:0}; mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mmbase){ MM.base = b.dataset.mmbase; mm.querySelectorAll('[data-mmbase]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.relief = null; mmDraw(); mmReliefSoon(); }
     else if (b.dataset.mmfade){ MM.fade = b.dataset.mmfade; mm.querySelectorAll('[data-mmfade]').forEach(x => x.setAttribute('aria-pressed', x === b)); MM.relief = null; mmReliefSoon(); }
+    else if (b.id === 'mmd3sw'){ MM.d3 = !MM.d3; mmD3Sync(); if (MM.d3 && !MM.d3img){ alert0('Taking the 3D view…'); mmD3Shot(false).then(ok => { if (!ok){ MM.d3 = false; mmD3Sync(); alert0('The 3D view could not be captured on this device.'); } mmDraw(); }); } else mmDraw(); }
+    else if (b.id === 'mmd3back') mmClose();
     else if (b.dataset.mmtrail){ MM.on.trail = !MM.on.trail; b.setAttribute('aria-pressed', MM.on.trail); mmDraw(); }
     else if (b.dataset.mml){ const id = b.dataset.mml, on = !MM.lay.has(id); on ? MM.lay.add(id) : MM.lay.delete(id); b.setAttribute('aria-pressed', on); mmDraw(); if (on) mmLayerLoad(id).then(mmDraw); }
     else if (b.dataset.mmext){ const ext = b.dataset.mmext; if (ext === S.ext) return; if (!mmExtOK()){ alert0('This question is measured along the trail itself, so it has only A.T. corridor cells.'); return; }
@@ -4542,7 +4575,7 @@ const DOCTITLE = document.title;
     PTRS.set(e.pointerId, q);
     if (PTRS.size >= 2){ const [p1, p2] = [...PTRS.values()], dist = Math.hypot(p1.x - p2.x, p1.y - p2.y), mid = {x:(p1.x + p2.x) / 2, y:(p1.y + p2.y) / 2};
       if (drag.d0){ mmZoomAt(mid.x, mid.y, dist / drag.d0); MM.view.dx += mid.x - drag.mid.x; MM.view.dy += mid.y - drag.mid.y; } drag.d0 = dist; drag.mid = mid; }
-    else { MM.view.dx += q.x - drag.last.x; MM.view.dy += q.y - drag.last.y; drag.last = q; }
+    else if (!MM.d3){ MM.view.dx += q.x - drag.last.x; MM.view.dy += q.y - drag.last.y; drag.last = q; }
     mmDraw(); });
   const up = e => { PTRS.delete(e.pointerId); if (drag && drag.pan){ if (PTRS.size === 1){ drag.last = [...PTRS.values()][0]; drag.d0 = null; return; } if (!PTRS.size){ drag = null; mmReliefSoon(); } } else drag = null; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
