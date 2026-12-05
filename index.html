@@ -1136,6 +1136,7 @@ body.mmon{overflow:hidden}
 .mmadd{border:1px dashed #5A7394;background:none;border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;color:#CFE6F5;cursor:pointer}
 .mmadd[aria-pressed=true]{border-color:#3DD6F5;color:#3DD6F5}
 .mmexp{display:flex;gap:8px;margin-bottom:8px}.mmexp button{flex:1;border:0;border-radius:6px;padding:10px;font:inherit;font-weight:700;cursor:pointer;background:#3DD6F5;color:#0B1B2E}
+.mmsw button:disabled{opacity:.35;cursor:not-allowed}
 .mmexp button:disabled{opacity:.55;cursor:wait}
 .mmbase{grid-template-columns:repeat(3,1fr)}.mm2{grid-template-columns:1fr 1fr}
 .mmsub{margin-top:10px !important}
@@ -1332,6 +1333,7 @@ body.mmon{overflow:hidden}
         <button type="button" data-mmr="blue" aria-pressed="false" aria-label="Blues"><span style="background:#E3ECF2"></span><span style="background:#B4CDDC"></span><span style="background:#7CA3BC"></span><span style="background:#3F6E8C"></span><span style="background:#14324A"></span></button>
         <button type="button" data-mmr="gray" aria-pressed="false" aria-label="Grays"><span style="background:#EDEDEA"></span><span style="background:#C9C9C5"></span><span style="background:#9A9A95"></span><span style="background:#5E5E5A"></span><span style="background:#1E1E1C"></span></button>
         <button type="button" data-mmr="map" aria-pressed="true" class="mmasmap">As on the map</button></div>
+        <p class="mmfine" id="mmrnote" hidden>This measure maps categories, which keep their own colors so each kind stays recognizable.</p>
         <label class="mmop" for="mmop">Cell transparency <b id="mmopv">30%</b></label><input type="range" id="mmop" min="0" max="90" step="5" value="30"></div>
       <div class="mmg"><h3>On the page</h3>
         <button type="button" class="mmtg" role="switch" data-mmg="cells" aria-checked="true">Cells<i></i></button>

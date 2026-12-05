@@ -4429,7 +4429,9 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     h += `<g class="mmnt" data-n="${i}" style="cursor:move"><path d="M${sx},${sy}Q${mx},${my} ${x},${y}" fill="none" stroke="#4A4A46" stroke-width="${.9 * k}" marker-end="url(#mmarw)"/><rect x="${bx2}" y="${by2}" width="${w}" height="${bh}" fill="#FBFAF7" fill-opacity=".94" stroke="#D8D2C7" stroke-width="${.5 * k}"/>` +
       lines.map((ln, j) => `<text x="${bx2 + 6 * k}" y="${by2 + 13 * k + j * lh2}" font-family="Source Serif 4" font-size="${8.6 * k}" fill="#2B2925">${esc(ln)}</text>`).join('') + '</g>'; });
   return h + '</svg>'; }
-function mmDraw(){ if (!MM.data) return; const desk = $('#mmdesk'), t = MMT[MM.t]; $('#mmpage').innerHTML = mmSVG(false);
+function mmDraw(){ if (!MM.data) return; const desk = $('#mmdesk'), t = MMT[MM.t];
+  /* categories (wetland type, land cover…) keep their own colors: the color sets are greyed out, with a line saying why */
+  { const cat = MM.data.kind === 'cat'; document.querySelectorAll('[data-mmr]').forEach(b => { if (b.dataset.mmr !== 'map') b.disabled = cat; }); const n = $('#mmrnote'); if (n) n.hidden = !cat; } $('#mmpage').innerHTML = mmSVG(false);
   const r = desk.getBoundingClientRect(), sc = Math.min((r.width - 24) / t.W, (r.height - 24) / t.H), svg = $('#mmsvg');
   svg.style.width = Math.max(50, t.W * sc) + 'px'; svg.style.height = Math.max(50, t.H * sc) + 'px'; svg.classList.toggle('placing', MM.placing);
   $('#mmnotes').innerHTML = MM.notes.map((n, i) => `<div class="mmnote"><input type="text" data-mnt="${i}" value="${esc(n.text)}" aria-label="Note ${i + 1}"><button type="button" data-mnd="${i}" aria-label="Remove note ${i + 1}">×</button></div>`).join(''); }
