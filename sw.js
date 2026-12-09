@@ -34,11 +34,14 @@
    atc-v24: the same, with Casey's new views for three 3D tour stops.
    atc-v25: the same, with Shelters opening the facilities question.
    atc-v26: the same, with the search description and link preview. */
-const VER = 'atc-v101';
+const VER = 'atc-v102';
 const OFF = 'atoffline-1';          /* filled by Save for offline; never cleared here */
 const LIVE = 'atlive-1';            /* last copy of the trail line, mile points and point layers (shelters, campsites...) */
 const DATA = 'https://grid.trailassessment.org';   /* the data site: /data/ and /images/birds/ */
 const SHELL = ['./', 'index.html', 'app.js', 'atmap.js', 'inat.js', 'manifest.webmanifest', 'images/icon-192.png', 'images/icon-512.png', DATA + '/data/grid.json'];
+/* the tour's photo previews (about 0.8 MB): saved with the app, so they show whenever the page does, even on a network that
+   blocks this site and the page comes from the saved copy. Each is tried on its own; one that fails does not stop the rest. */
+const PHOTOS = ['images/at-field-sunset-sm.webp', 'images/bobolink-sm.webp', 'images/chambers-urie-cemetery-sm.webp', 'images/chambers-urie-sm.webp', 'images/cove-mountain-sm.webp', 'images/dahlgren-sm.webp', 'images/dashboard-grassland-example-sm.webp', 'images/foxs-gap-sm.webp', 'images/grassland-site-visit-sm.webp', 'images/meadow-path-sm.webp', 'images/milkweed-meadow-sm.webp', 'images/shays-rebellion-sm.webp'];
 const STATIC = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];   /* MapLibre and fonts: a fixed version, kept once fetched */
 const TILEHOST = 'basemap.nationalmap.gov';
 const SVCHOST = 'services1.arcgis.com';
@@ -48,7 +51,8 @@ const WATCH = u => (u.origin === self.location.origin && /\/(app|atmap|inat)\.js
 self.addEventListener('install', e => {
   /* fetched past the browser's own cache: otherwise a fresh index.html can be stored beside an app.js the browser kept from
      a few minutes before, and the page's buttons and its code disagree */
-  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))
+    .then(() => Promise.allSettled(PHOTOS.map(u => c.add(u))))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
