@@ -3282,7 +3282,15 @@ function lineMid(g){ const part = g.type === 'MultiLineString' ? g.coordinates[0
   let tot = 0; const d = []; for (let i = 1; i < part.length; i++){ const x = Math.hypot(part[i][0] - part[i-1][0], part[i][1] - part[i-1][1]); d.push(x); tot += x; }
   let h = tot / 2; for (let i = 1; i < part.length; i++){ if (h <= d[i-1]){ const t = d[i-1] ? h / d[i-1] : 0; return G.ll(part[i-1][1] + (part[i][1] - part[i-1][1]) * t, part[i-1][0] + (part[i][0] - part[i-1][0]) * t); } h -= d[i-1]; }
   return G.ll(part[0][1], part[0][0]); }
-function liveDraw(l, feats){ const ov = liveOv(l); liveMarks(l);
+/* with a section picked, the map layers show only what lies in it: a feature counts if one of its points falls in one of the
+   section's cells (1 sq mi first; a point just outside the corridor goes by the larger cell around it) */
+function liveInSec(g){ if (S.sec === 'all' || !g || !D || !D.levels) return true;
+  const all = g.type === 'Point' ? [g.coordinates] : g.type === 'MultiPoint' || g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' || g.type === 'Polygon' ? g.coordinates.flat() : g.type === 'MultiPolygon' ? g.coordinates.flat(2) : [];
+  const st = Math.max(1, Math.floor(all.length / 12));
+  for (let i = 0; i < all.length; i += st){ const [lo, la] = all[i]; for (const lv of ['hex', 'cog', 'wheel']){ const c = phCell(lv, la, lo); if (c >= 0){ if (inSec(lv, c)) return true; break; } } }
+  return false; }
+function liveSecSync(){ LIVE.forEach(l => { if (l.on && l.raw) liveDraw(l, l.raw); }); }
+function liveDraw(l, feats){ const ov = liveOv(l); liveMarks(l); if (feats){ l.raw = feats; feats = feats.filter(f => liveInSec(f.geometry)); }
   if (l.type === 'pt'){ if (feats){ l.feats = feats.filter(f => f.geometry && f.geometry.type === 'Point'); l.feats.forEach(f => { f._nm = featName(l, f.properties || {}); }); ov.set({type:'FeatureCollection', features:l.feats}); }
     const z = map.getZoom(), b = map.getBounds().pad(.15), isz = Math.round(Math.min(34, Math.max(16, 16 + (z - ICONZ) * 3.5))); let n = 0;
     if (l.on && z >= ICONZ) for (const f of l.feats){ const c = f.geometry.coordinates; if (!b.contains([c[1], c[0]])) continue; if (n >= 700) break; n++;
@@ -3901,7 +3909,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('button')
   if (b.dataset.q){ const wasOpen = !!S.side.qs; S.side.qs = false; store.set('side2', S.side); const q = Q.find(x => x.id === b.dataset.q); if (q !== S.q || S.m.find){ S.q = q; S.m = q.m[0]; if (typeof wxReset === 'function') wxReset(); S.secOpen = {}; if (hasSel()) S.side.sel = true; redraw(); } else if (wasOpen) side(); }
   else if (b.dataset.m){ keepPlace(b, [`[data-m="${b.dataset.m}"]`], () => { const m0 = S.m; S.m = S.q.m.find(x => x.id === b.dataset.m); if (S.m !== m0 && typeof wxReset === 'function') wxReset(); if (S.m.th !== m0.th) S.secOpen = {}; if (hasSel()) S.side.sel = true; redraw(); }); }
   else if (b.dataset.cell) select(b.dataset.lv, +b.dataset.cell, true); });
-secSel.addEventListener('change', () => { S.sec = secSel.value; fitSection(); redraw(); });
+secSel.addEventListener('change', () => { S.sec = secSel.value; fitSection(); redraw(); liveSecSync(); });
 
 /* ---------- species search ---------- */
 let FIDX = null;
@@ -4653,7 +4661,7 @@ function pickFind(r){ if (!r || r.none) return;
   if (r.g === 'tract'){ tractOv().set(r.geo).show(true); tractLayer = G.bounds(G.coords(r.geo.geometry || r.geo).length ? G.coords(r.geo.geometry || r.geo) : [].concat(...(r.geo.features || []).map(f => G.coords(f.geometry))));
     const bb = tractLayer; map.fitBounds(bb.pad(.4), {maxZoom:16}); const ct = bb.getCenter(), c = phCell('hex', ct.lat, ct.lng); if (c >= 0) select('hex', c, false);
     clearTimeout(tractT2); tractT2 = setTimeout(() => { tractOv().clear(); tractLayer = null; }, 15000); return; }
-  if (r.club){ const k = D.cats.club.indexOf(r.club); if (k >= 0){ S.sec = 'c' + k; secSel.value = S.sec; fitSection(); redraw(); } return; }
+  if (r.club){ const k = D.cats.club.indexOf(r.club); if (k >= 0){ S.sec = 'c' + k; secSel.value = S.sec; fitSection(); redraw(); liveSecSync(); } return; }
   if (r.lv){ select(r.lv, r.c, true); return; }
   if (r.mile != null){ const L_ = D.levels.cog; let best = -1, bd = Infinity; for (let c = 0; c < L_.id.length; c++){ const d = Math.abs(L_.mi[c] - r.mile); if (d < bd){ bd = d; best = c; } } if (best >= 0) select('cog', best, true); return; }
   findGo(r.la, r.lo); }
