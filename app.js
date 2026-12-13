@@ -2718,7 +2718,7 @@ const QGOFF = new Set();   // folded question groups (filled from this browser's
 /* questions taken off the list: What can be seen from the trail? covers a few overlooks, not the whole trail */
 const QOFF = new Set(['vs']);
 const qVis = x => !QOFF.has(x.id) && (x.id !== 'pri' || JERRY);
-{ const ord = ['rest','tvul','pri','feat','land','inv','fcond','pest','pinv','veg','bird','mig','phen','ffly','rec','eff','geo','soil','wet','wx','snd','vs','hist','cult']; Q.sort((a,b) => ord.indexOf(a.id) - ord.indexOf(b.id)); }
+{ const ord = ['rest','tvul','pri','feat','land','comm','inv','fcond','pest','pinv','veg','bird','mig','phen','ffly','rec','eff','geo','soil','wet','wx','snd','vs','hist','cult']; Q.sort((a,b) => ord.indexOf(a.id) - ord.indexOf(b.id)); }
 /* questions built on another's engine (forest pests, priority invasives, fireflies on flowering) share its measure objects;
    each question gets its own copies, so a measure knows which question it belongs to (its title, colors and cached classes) */
 { const seen = new Set(); Q.forEach(q => { q.m = q.m.map(m => { if (seen.has(m)) return Object.defineProperties({}, Object.getOwnPropertyDescriptors(m)); seen.add(m); return m;   /* getters kept as getters */ }); }); }
