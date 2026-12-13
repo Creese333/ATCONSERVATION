@@ -1272,11 +1272,11 @@ const wxM = (o) => Object.assign(o, {colorFn(v, lv){ return wxCol(this, v, lv); 
 /* Trail Communities in the selected cells, or the nearest one, with its weather page */
 function commBox(lv, cells){ const m = commCells(lv), ix = [...new Set(cells.flatMap(c => m.get(c) || []))];
   let b = `<div class="sec" style="--hue:${HUE.comm}"><h3>Trail Communities</h3>`;
-  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}${cwxRow(COMMS.indexOf(t))}<a href="${commUrl(t)}" target="_blank" rel="noopener">48-hour forecast: Trail community weather ↗</a></div>`;
+  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}${cwxRow(COMMS.indexOf(t))}${commMore(COMMS.indexOf(t))}<a href="${commUrl(t)}" target="_blank" rel="noopener">48-hour forecast: Trail community weather ↗</a></div>`;
   if (ix.length) b += ix.map(i => row(COMMS[i])).join('');
   else { const p = D.levels[lv].c[cells[0]], dd = t => Math.hypot((p[0] - t.lat) * 69.1, (p[1] - t.lon) * 69.1 * Math.cos(p[0] * Math.PI / 180)), t = COMMS.slice().sort((a, b2) => dd(a) - dd(b2))[0];
     b += `<p class="none">No Trail Community in ${cells.length > 1 ? 'the selected cells' : 'this cell'}. The nearest:</p>` + row(t, `<span>about ${fmt(Math.round(dd(t)), 0)} miles away</span>`); }
-  return b + `<p class="none" style="font-size:13.5px;margin-top:8px">From the A.T. Communities list at appalachiantrail.com. Weather from Open-Meteo${CWX && CWX.t ? ', updated ' + cwxAgo(CWX.t) : ''}; alerts from the National Weather Service.</p></div>`; }
+  return b + `<p class="none" style="font-size:13.5px;margin-top:8px">From the A.T. Communities list at appalachiantrail.com. Weather and air quality from Open-Meteo${CWX && CWX.t ? ', updated ' + cwxAgo(CWX.t) : ''}; alerts from the National Weather Service; river levels from USGS; hiker services from OpenStreetMap, so a few may be missing.</p></div>`; }
 function wxBox(lv, cells){ const many = cells.length > 1; let b = `<div class="sec" style="--hue:${HUE.wx}"><h3>Weather and climate</h3>`;
   if (!D.themes.wx || !D.themes.wx[lv]) return b + '<p class="none">The weather summaries (weather.json) have not been built yet.</p></div>';
   const ci = cells.filter(c => has('wx', lv, c)); if (!ci.length) return b + `<p class="none">No weather summary for ${many ? 'the selected cells' : 'this cell'}.</p></div>`;
@@ -1935,12 +1935,12 @@ function cwxLoad(){ const n = Date.now();
   if (CWX && (CWX.st === 'loading' || (CWX.st === 'done' && n - CWX.t < 18e5) || (CWX.st === 'error' && n - CWX.at < 6e4))) return;
   const old = CWX; CWX = {st:'loading', d:old && old.d, t:old && old.t};
   const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + COMMS.map(t => t.lat).join(',') + '&longitude=' + COMMS.map(t => t.lon).join(',') +
-    '&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=2';
+    '&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=2';
   fetch(u).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(j => {
     const d = (Array.isArray(j) ? j : [j]).map(x => { const cu = x.current || {}, h = x.hourly || {time:[], precipitation_probability:[]}, dy = x.daily || {};
       const hr = String(cu.time || '').slice(0, 13); let i0 = h.time.findIndex(t => t.slice(0, 13) >= hr); if (i0 < 0) i0 = 0;
       const pp = h.precipitation_probability.slice(i0, i0 + 24).filter(v => v != null);
-      return {now:cu.temperature_2m, code:cu.weather_code, wind:cu.wind_speed_10m, gust:cu.wind_gusts_10m, hi:(dy.temperature_2m_max || [])[0], lo:(dy.temperature_2m_min || [])[0], pp:pp.length ? Math.max(...pp) : null}; });
+      return {now:cu.temperature_2m, code:cu.weather_code, wind:cu.wind_speed_10m, gust:cu.wind_gusts_10m, hi:(dy.temperature_2m_max || [])[0], lo:(dy.temperature_2m_min || [])[0], rise:(dy.sunrise || [])[0], set:(dy.sunset || [])[0], dl:(dy.daylight_duration || [])[0], pp:pp.length ? Math.max(...pp) : null}; });
     if (d.length !== COMMS.length) throw Error('unexpected reply');
     CWX = {st:'done', d, t:Date.now()}; cwxDone(); })
   .catch(e => { CWX = {st:'error', d:old && old.d, t:old && old.t, at:Date.now(), msg:e.message}; cwxDone(); }); }
@@ -1956,6 +1956,80 @@ function cwxRow(i){ cwxLoad(); const w = CWX && CWX.d && CWX.d[i];
   return `<div class="cwx"><b>${r(w.now)}</b> now${w.code != null ? ' · ' + cwxSky(w.code) : ''}<br>High ${r(w.hi)} · Low ${r(w.lo)}` +
     (w.pp != null ? `<br>${Math.round(w.pp)}% chance of rain or snow in the next 24 hours` : '') + (w.wind != null ? `<br>Wind ${Math.round(w.wind)} mph${w.gust != null && w.gust >= w.wind + 5 ? ', gusts ' + Math.round(w.gust) : ''}` : '') + '</div>' +
     (al.a.length ? al.a.map(a => `<p class="cwxa">⚠ ${esc(a)}</p>`).join('') : ''); }
+/* Trail Communities, more about each community: distance to the A.T. (from the trail lines), hiker services nearby (OpenStreetMap, one
+   request for all communities, kept on the device for a week), air quality now (Open-Meteo, kept 30 minutes) and the nearest USGS
+   stream gauge (Water Data APIs, fetched when a community's panel opens) */
+const mi2 = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 7917.5 * Math.asin(Math.min(1, Math.sqrt(a))); };
+let CDIST = null;
+function commDist(i){ if (!CDIST) CDIST = COMMS.map(t => { let b = Infinity; (D.trail || []).forEach(l => l.forEach(p => { if (Math.abs(p[0] - t.lat) < .6 && Math.abs(p[1] - t.lon) < .8){ const d = mi2(t.lat, t.lon, p[0], p[1]); if (d < b) b = d; } })); return b === Infinity ? null : b; }); return CDIST[i]; }
+const commIx = (lv, c) => commCells(lv).get(c) || null;
+const CDC = [[.5,'#1B7837','Under ½ mile'],[2,'#5AAE61','½ to 2 miles'],[5,'#A6DBA0','2 to 5 miles'],[10,'#F1B6DA','5 to 10 miles'],[Infinity,'#C51B7D','Over 10 miles']];
+function cdistVal(lv, c){ const a = commIx(lv, c); if (!a) return null; const v = a.map(commDist).filter(x => x != null); return v.length ? Math.min(...v) : null; }
+const cdistTxt = v => v < .1 ? 'On the A.T.' : v < 1 ? 'About ' + fmt(v, 1) + ' mile to the A.T.' : 'About ' + fmt(v, v < 10 ? 1 : 0) + ' miles to the A.T.';
+/* hiker services within 3 miles */
+const CSVCK = [['groc','grocery or convenience store','groceries and convenience stores'],['lodge','place to stay','places to stay'],['outf','outfitter','outfitters'],['post','post office','post offices'],['laund','laundromat','laundromats'],['med','hospital, clinic or pharmacy','hospitals, clinics and pharmacies']];
+const CSVCC = [[0,'#EDE7DF','None found'],[4,'#C6DBEF','1 to 4'],[14,'#6BAED6','5 to 14'],[39,'#2171B5','15 to 39'],[Infinity,'#08306B','40 or more']];
+let CSVC = null;
+function csvcKind(t){ const sh = t.shop, tu = t.tourism, am = t.amenity;
+  if (/^(supermarket|convenience|greengrocer|general)$/.test(sh || '')) return 'groc'; if (/^(outdoor|sports)$/.test(sh || '')) return 'outf'; if (sh === 'laundry' || am === 'laundry') return 'laund';
+  if (/^(hotel|motel|hostel|guest_house|camp_site|alpine_hut)$/.test(tu || '')) return 'lodge'; if (am === 'post_office') return 'post'; if (/^(hospital|clinic|doctors|pharmacy)$/.test(am || '')) return 'med'; return null; }
+function csvcLoad(){ if (CSVC && (CSVC.st === 'loading' || CSVC.st === 'done' || (CSVC.st === 'error' && Date.now() - CSVC.at < 12e4))) return;
+  try { const c = JSON.parse(localStorage.getItem('act-csvc-v1') || 'null'); if (c && Date.now() - c.t < 6048e5 && c.d && c.d.length === COMMS.length){ CSVC = {st:'done', d:c.d, t:c.t}; return; } } catch (e){}
+  CSVC = {st:'loading'}; const R = 4828;
+  const q = '[out:json][timeout:90];(' + COMMS.map(t => { const a = `(around:${R},${t.lat},${t.lon})`; return `nwr${a}[shop~"^(supermarket|convenience|greengrocer|general|outdoor|sports|laundry)$"];nwr${a}[tourism~"^(hotel|motel|hostel|guest_house|camp_site|alpine_hut)$"];nwr${a}[amenity~"^(post_office|hospital|clinic|doctors|pharmacy|laundry)$"];`; }).join('') + ');out center tags;';
+  fetch('https://overpass-api.de/api/interpreter', {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}})
+    .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(j => {
+      const d = COMMS.map(() => ({groc:0, lodge:0, outf:0, post:0, laund:0, med:0, n:0}));
+      (j.elements || []).forEach(e => { const k = csvcKind(e.tags || {}), la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if (!k || la == null) return;
+        COMMS.forEach((t, i) => { if (mi2(t.lat, t.lon, la, lo) <= 3){ d[i][k]++; d[i].n++; } }); });
+      CSVC = {st:'done', d, t:Date.now()}; try { localStorage.setItem('act-csvc-v1', JSON.stringify({t:CSVC.t, d})); } catch (e){} cwxDone(); })
+    .catch(e => { CSVC = {st:'error', at:Date.now(), msg:e.message}; cwxDone(); }); }
+function csvcVal(lv, c){ const a = commIx(lv, c); if (!a) return null; csvcLoad(); if (!CSVC || !CSVC.d) return null; return Math.max(...a.map(i => CSVC.d[i].n)); }
+/* air quality now (U.S. AQI) */
+const CAQC = [[50,'#00E400','Good (0 to 50)'],[100,'#FFFF00','Moderate (51 to 100)'],[150,'#FF7E00','Unhealthy for sensitive groups (101 to 150)'],[200,'#FF0000','Unhealthy (151 to 200)'],[300,'#8F3F97','Very unhealthy (201 to 300)'],[Infinity,'#7E0023','Hazardous (over 300)']];
+const caqBand = v => CAQC.find(k => v <= k[0]);
+const CAQP = {us_aqi_pm2_5:'fine particles (smoke, haze)', us_aqi_pm10:'coarse particles (dust)', us_aqi_ozone:'ozone', us_aqi_nitrogen_dioxide:'nitrogen dioxide', us_aqi_sulphur_dioxide:'sulfur dioxide', us_aqi_carbon_monoxide:'carbon monoxide'};
+let CAQ = null;
+function caqLoad(){ const n = Date.now();
+  if (CAQ && (CAQ.st === 'loading' || (CAQ.st === 'done' && n - CAQ.t < 18e5) || (CAQ.st === 'error' && n - CAQ.at < 6e4))) return;
+  const old = CAQ; CAQ = {st:'loading', d:old && old.d, t:old && old.t};
+  fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + COMMS.map(t => t.lat).join(',') + '&longitude=' + COMMS.map(t => t.lon).join(',') + '&current=us_aqi,' + Object.keys(CAQP).join(',') + '&timezone=auto')
+    .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(j => { const a = Array.isArray(j) ? j : [j]; if (a.length !== COMMS.length) throw Error('unexpected reply');
+      CAQ = {st:'done', t:Date.now(), d:a.map(x => { const c = x.current || {}; let top = null; Object.keys(CAQP).forEach(k => { if (c[k] != null && (!top || c[k] > c[top])) top = k; }); return {aqi:c.us_aqi, main:top ? CAQP[top] : null}; })}; cwxDone(); })
+    .catch(e => { CAQ = {st:'error', d:old && old.d, t:old && old.t, at:Date.now()}; cwxDone(); }); }
+function caqVal(lv, c){ const a = commIx(lv, c); if (!a) return null; caqLoad(); if (!CAQ || !CAQ.d) return null; const v = a.map(i => CAQ.d[i] && CAQ.d[i].aqi).filter(x => x != null); return v.length ? Math.max(...v) : null; }
+/* nearest USGS stream gauge within 10 miles: latest flow and water height, and the change over 24 hours */
+const CRIV = new Map(), USGSAPI = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections/';
+function crivLoad(i){ const e = CRIV.get(i); if (e && (e.st === 'loading' || Date.now() - e.t < 18e5)) return e; const t = COMMS[i], o = {st:'loading', t:Date.now()}; CRIV.set(i, o);
+  const J = u => fetch(USGSAPI + u).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); });
+  const done = v => { CRIV.set(i, Object.assign({t:Date.now()}, v)); if (S.q && S.q.id === 'comm') refreshProfile(); };
+  J(`latest-continuous/items?f=json&parameter_code=00060&bbox=${(t.lon - .2).toFixed(3)},${(t.lat - .15).toFixed(3)},${(t.lon + .2).toFixed(3)},${(t.lat + .15).toFixed(3)}&limit=100`).then(async j => {
+    let best = null; (j.features || []).forEach(f => { const g = f.geometry && f.geometry.coordinates, pr = f.properties || {}; if (!g || pr.value == null) return; const d = mi2(t.lat, t.lon, g[1], g[0]); if (d <= 10 && (!best || d < best.d)) best = {d, id:pr.monitoring_location_id, q:+pr.value, time:pr.time}; });
+    if (!best) return done({st:'none'});
+    const id = encodeURIComponent(best.id);
+    const [loc, gh, ser] = await Promise.all([J(`monitoring-locations/items/${id}?f=json`).catch(() => null), J(`latest-continuous/items?f=json&monitoring_location_id=${id}&parameter_code=00065&limit=5`).catch(() => null),
+      J(`continuous/items?f=json&skipGeometry=true&properties=value,time&monitoring_location_id=${id}&parameter_code=00060&time=P1D&limit=2000`).catch(() => null)]);
+    const nm = loc && loc.properties && loc.properties.monitoring_location_name, g0 = gh && gh.features && gh.features[0] && gh.features[0].properties;
+    let trend = null; const pts = ser && ser.features ? ser.features.map(f => f.properties).filter(p => p && p.value != null).sort((a, b) => a.time < b.time ? -1 : 1) : [];
+    if (pts.length > 1){ const a = +pts[0].value, b = +pts[pts.length - 1].value; trend = !a ? null : (b - a) / a > .05 ? 'rising' : (a - b) / a > .05 ? 'falling' : 'steady'; }
+    done({st:'done', d:best.d, id:best.id, name:nm || best.id, q:best.q, h:g0 && g0.value != null ? +g0.value : null, trend}); })
+  .catch(() => done({st:'error', t:Date.now() - 15e5})); return o; }
+const hm = s => { const m = /T(\d\d):(\d\d)/.exec(s || ''); if (!m) return '–'; let h = +m[1]; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
+function commMore(i){ let h = '';
+  const dd = commDist(i); if (dd != null) h += `<div class="cwx">${cdistTxt(dd)}</div>`;
+  const w = CWX && CWX.d && CWX.d[i]; if (w && w.rise) h += `<div class="cwx">☀ Sunrise ${hm(w.rise)} · Sunset ${hm(w.set)}${w.dl != null ? ` · ${Math.floor(w.dl / 3600)} h ${Math.round(w.dl % 3600 / 60)} min of daylight` : ''}</div>`;
+  caqLoad(); const q = CAQ && CAQ.d && CAQ.d[i];
+  if (q && q.aqi != null){ const b = caqBand(q.aqi); h += `<div class="cwx">Air quality <b class="aqi" style="background:${b[1]};color:${q.aqi > 150 ? '#fff' : '#1B2E4A'}">${Math.round(q.aqi)}</b> ${esc(b[2].replace(/ \(.*/, ''))}${q.main && q.aqi > 50 ? ', mostly ' + q.main : ''}</div>`; }
+  else h += `<div class="cwx"><span>${CAQ && CAQ.st === 'error' ? 'Air quality could not be loaded here.' : 'Loading air quality…'}</span></div>`;
+  const r = crivLoad(i);
+  if (r.st === 'done') h += `<div class="cwx">River: ${esc(r.name)}, ${fmt(r.d, 1)} mi away<br>${fmt(Math.round(r.q), 0)} cubic feet per second${r.h != null ? ' · height ' + fmt(r.h, 2) + ' ft' : ''}${r.trend ? ' · ' + r.trend + ' over 24 hours' : ''} <a href="https://waterdata.usgs.gov/monitoring-location/${encodeURIComponent(r.id)}/" target="_blank" rel="noopener">USGS ↗</a></div>`;
+  else if (r.st === 'none') h += `<div class="cwx"><span>No USGS stream gauge reporting within 10 miles.</span></div>`;
+  else if (r.st === 'error') h += `<div class="cwx"><span>River levels could not be loaded here.</span></div>`;
+  else h += `<div class="cwx"><span>Loading river level…</span></div>`;
+  csvcLoad(); const v = CSVC && CSVC.d && CSVC.d[i];
+  if (v) h += `<div class="cwx">Within 3 miles: ${v.n ? CSVCK.filter(k => v[k[0]]).map(k => v[k[0]] + ' ' + (v[k[0]] === 1 ? k[1] : k[2])).join(' · ') : 'no hiker services found'}</div>`;
+  else h += `<div class="cwx"><span>${CSVC && CSVC.st === 'error' ? 'Hiker services could not be loaded here.' : 'Loading hiker services…'}</span></div>`;
+  return h; }
 const Q = [
  {id:'land', th:'lands', hue:HUE.lands, ramp:'land', title:'Who administers land here?',
   use:'Land protected over time maps the acres of A.T. tracts conveyed by each year, from the conveyance date (CONVEYED) in the A.T. administrative areas layer, loaded live; the slider and Play step from the first recorded conveyance to the latest. Tracts without a recorded conveyance date are left out. Number of land administrators counts the agencies and organizations that administer mapped land in each cell, to show how many parties a project may need to coordinate with, and NPS - APPA lands marks the cells with any APPA land. All three are generalized to grid cells and do not show boundaries or who administers any particular spot; check the tract records before relying on them.',
@@ -2091,7 +2165,10 @@ const Q = [
      {id:'atmi', label:'A.T. miles', f:'AT_MI', d:1, hollow0:1, none:'None in this cell', showFn:v => fmt(v, 1) + ' mi'}]},
  {id:'comm', th:'feat', hue:HUE.comm, ramp:'feat', title:'What’s going on in our Trail Communities?',
   use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail community weather.',
-  m:[{id:'comm', label:'Trail Communities', int:1, hollow0:1, none:'No Trail Community in this cell', noun:['Trail Community','Trail Communities'],
+  m:[{id:'cdist', label:'Distance to the A.T.', d:1, fn:(lv, c) => cdistVal(lv, c), showFn:v => cdistTxt(v), none:'No Trail Community in this cell',
+      note:'Straight-line miles from the town center to the nearest point on the A.T., not road or walking distance.',
+      colorFn:v => CDC.find(k => v <= k[0])[1], legendFn:() => CDC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') + '<p class="sub">Straight-line distance from each Trail Community to the A.T.</p>'},
+     {id:'comm', label:'Trail Communities', int:1, hollow0:1, none:'No Trail Community in this cell', noun:['Trail Community','Trail Communities'],
       fn:(lv, c) => (commCells(lv).get(c) || []).length, colorFn:v => v > 0 ? HUE.comm : null,
       legendFn:() => `<div class="row"><i style="background:${HUE.comm}"></i><span>Cell with a Trail Community</span></div><p class="sub">Communities just off the corridor are placed in the nearest cell.</p>`},
      {id:'cwx', label:'Weather today', int:1, fn:(lv, c) => cwxVal(lv, c), showFn:v => v + '°F high today',
@@ -2099,7 +2176,16 @@ const Q = [
       note:'Today’s high at each community, from the Open-Meteo forecast (the same source as Trail community weather). Live: refreshed every 30 minutes while the question is open.',
       colorFn:v => CWXC.find(k => v <= k[0])[1],
       legendFn:() => CWXC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') +
-        `<p class="sub">Today’s high at each Trail Community. ${CWX && CWX.t ? 'Updated ' + cwxAgo(CWX.t) + '.' : CWX && CWX.st === 'error' ? 'The forecast could not be loaded.' : 'Loading…'}</p>`}]},
+        `<p class="sub">Today’s high at each Trail Community. ${CWX && CWX.t ? 'Updated ' + cwxAgo(CWX.t) + '.' : CWX && CWX.st === 'error' ? 'The forecast could not be loaded.' : 'Loading…'}</p>`},
+     {id:'caq', label:'Air quality now', int:1, fn:(lv, c) => caqVal(lv, c), showFn:v => v + ' AQI, ' + caqBand(v)[2].replace(/ \(.*/, '').toLowerCase(),
+      get none(){ return !CAQ || CAQ.st === 'loading' && !CAQ.d ? 'Loading air quality…' : !CAQ.d ? 'Air quality could not be loaded' : 'No Trail Community in this cell'; },
+      note:'The U.S. Air Quality Index at each community now, from the Open-Meteo air quality forecast. Live: refreshed every 30 minutes while the question is open.',
+      colorFn:v => caqBand(v)[1], legendFn:() => CAQC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') +
+        `<p class="sub">U.S. Air Quality Index at each Trail Community. ${CAQ && CAQ.t ? 'Updated ' + cwxAgo(CAQ.t) + '.' : CAQ && CAQ.st === 'error' ? 'Air quality could not be loaded.' : 'Loading…'}</p>`},
+     {id:'csvc', label:'Hiker services nearby', int:1, fn:(lv, c) => csvcVal(lv, c), noun:['service','services'],
+      get none(){ return !CSVC || CSVC.st === 'loading' ? 'Loading hiker services…' : !CSVC.d ? 'Hiker services could not be loaded' : 'No Trail Community in this cell'; },
+      note:'Groceries and convenience stores, lodging and campgrounds, outfitters, post offices, laundromats, and hospitals, clinics and pharmacies within 3 miles of the town center, from OpenStreetMap. Small towns may be missing a few.',
+      colorFn:v => CSVCC.find(k => v <= k[0])[1], legendFn:() => CSVCC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') + '<p class="sub">Hiker services within 3 miles of each Trail Community, from OpenStreetMap.</p>'}]},
  {id:'pri', th:'nrpz', hue:HUE.nrpz, ramp:'pri', title:'Where do projects need to take a closer look?',
   use:'Shows where unique species have sensitive populations, based on plant and animal records. Use it to screen a proposed project site early, and bring in resource staff before plans firm up where populations are highly or very highly sensitive.',
   m:[{id:'tier', label:'Unique Species', kind:'cat', f:'review_tie'}]},
