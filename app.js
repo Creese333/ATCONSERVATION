@@ -1272,11 +1272,11 @@ const wxM = (o) => Object.assign(o, {colorFn(v, lv){ return wxCol(this, v, lv); 
 /* Trail Communities in the selected cells, or the nearest one, with its weather page */
 function commBox(lv, cells){ const m = commCells(lv), ix = [...new Set(cells.flatMap(c => m.get(c) || []))];
   let b = `<div class="sec" style="--hue:${HUE.comm}"><h3>Trail Communities</h3>`;
-  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}<a href="${commUrl(t)}" target="_blank" rel="noopener">Trail community weather ↗</a></div>`;
+  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}${cwxRow(COMMS.indexOf(t))}<a href="${commUrl(t)}" target="_blank" rel="noopener">48-hour forecast: Trail community weather ↗</a></div>`;
   if (ix.length) b += ix.map(i => row(COMMS[i])).join('');
   else { const p = D.levels[lv].c[cells[0]], dd = t => Math.hypot((p[0] - t.lat) * 69.1, (p[1] - t.lon) * 69.1 * Math.cos(p[0] * Math.PI / 180)), t = COMMS.slice().sort((a, b2) => dd(a) - dd(b2))[0];
     b += `<p class="none">No Trail Community in ${cells.length > 1 ? 'the selected cells' : 'this cell'}. The nearest:</p>` + row(t, `<span>about ${fmt(Math.round(dd(t)), 0)} miles away</span>`); }
-  return b + `<p class="none" style="font-size:13.5px;margin-top:8px">From the A.T. Communities list at appalachiantrail.com.</p></div>`; }
+  return b + `<p class="none" style="font-size:13.5px;margin-top:8px">From the A.T. Communities list at appalachiantrail.com. Weather from Open-Meteo${CWX && CWX.t ? ', updated ' + cwxAgo(CWX.t) : ''}; alerts from the National Weather Service.</p></div>`; }
 function wxBox(lv, cells){ const many = cells.length > 1; let b = `<div class="sec" style="--hue:${HUE.wx}"><h3>Weather and climate</h3>`;
   if (!D.themes.wx || !D.themes.wx[lv]) return b + '<p class="none">The weather summaries (weather.json) have not been built yet.</p></div>';
   const ci = cells.filter(c => has('wx', lv, c)); if (!ci.length) return b + `<p class="none">No weather summary for ${many ? 'the selected cells' : 'this cell'}.</p></div>`;
@@ -1924,6 +1924,38 @@ function commCells(lv){ const L_ = D.levels[lv]; let m = COMMC.get(L_); if (m) r
     if (c >= 0){ const a = m.get(c) || []; a.push(i); m.set(c, a); } });
   COMMC.set(L_, m); return m; }
 const commUrl = t => 'forecast.html' + (t.slug ? '?town=' + t.slug : '');
+/* Trail Communities, Weather today: one Open-Meteo request for every community (each at its own point and elevation), kept 30 minutes;
+   National Weather Service alerts are fetched for a community when its panel opens */
+let CWX = null; const CWXA = new Map();
+const CWXC = [[20,'#3B5BA9','20°F or colder'],[32,'#5E9BD1','21 to 32°F'],[45,'#9CCFD8','33 to 45°F'],[60,'#E9E4A6','46 to 60°F'],[75,'#F2B45A','61 to 75°F'],[85,'#E2703A','76 to 85°F'],[Infinity,'#B8322A','Over 85°F']];
+const cwxSky = k => k == null ? '' : k === 0 ? 'Clear' : k === 1 ? 'Mostly clear' : k === 2 ? 'Partly cloudy' : k === 3 ? 'Cloudy' : k < 50 ? 'Fog' : k < 60 ? 'Drizzle' : k === 66 || k === 67 ? 'Freezing rain' : k < 70 ? 'Rain' : k < 80 ? 'Snow' : k < 85 ? 'Showers' : k < 90 ? 'Snow showers' : 'Thunderstorms';
+const cwxAgo = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+function cwxDone(){ if (S.q && S.q.id === 'comm'){ BRK.clear(); redraw(); side(); refreshProfile(); } }
+function cwxLoad(){ const n = Date.now();
+  if (CWX && (CWX.st === 'loading' || (CWX.st === 'done' && n - CWX.t < 18e5) || (CWX.st === 'error' && n - CWX.at < 6e4))) return;
+  const old = CWX; CWX = {st:'loading', d:old && old.d, t:old && old.t};
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + COMMS.map(t => t.lat).join(',') + '&longitude=' + COMMS.map(t => t.lon).join(',') +
+    '&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=2';
+  fetch(u).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(j => {
+    const d = (Array.isArray(j) ? j : [j]).map(x => { const cu = x.current || {}, h = x.hourly || {time:[], precipitation_probability:[]}, dy = x.daily || {};
+      const hr = String(cu.time || '').slice(0, 13); let i0 = h.time.findIndex(t => t.slice(0, 13) >= hr); if (i0 < 0) i0 = 0;
+      const pp = h.precipitation_probability.slice(i0, i0 + 24).filter(v => v != null);
+      return {now:cu.temperature_2m, code:cu.weather_code, wind:cu.wind_speed_10m, gust:cu.wind_gusts_10m, hi:(dy.temperature_2m_max || [])[0], lo:(dy.temperature_2m_min || [])[0], pp:pp.length ? Math.max(...pp) : null}; });
+    if (d.length !== COMMS.length) throw Error('unexpected reply');
+    CWX = {st:'done', d, t:Date.now()}; cwxDone(); })
+  .catch(e => { CWX = {st:'error', d:old && old.d, t:old && old.t, at:Date.now(), msg:e.message}; cwxDone(); }); }
+function cwxAlerts(i){ const e = CWXA.get(i); if (e && (e.st === 'loading' || Date.now() - e.t < 18e5)) return e; const t = COMMS[i], o = {st:'loading', t:Date.now(), a:[]}; CWXA.set(i, o);
+  fetch(`https://api.weather.gov/alerts/active?point=${t.lat.toFixed(4)},${t.lon.toFixed(4)}`, {headers:{Accept:'application/geo+json'}}).then(r => { if (!r.ok) throw Error(); return r.json(); })
+    .then(j => { CWXA.set(i, {st:'done', t:Date.now(), a:[...new Set((j.features || []).map(f => f.properties && f.properties.event).filter(Boolean))]}); if (S.q && S.q.id === 'comm') refreshProfile(); })
+    .catch(() => { CWXA.set(i, {st:'error', t:Date.now() - 15e5, a:[]}); }); return o; }
+function cwxVal(lv, c){ const a = commCells(lv).get(c); if (!a) return null; cwxLoad(); const d = CWX && CWX.d; if (!d) return null;
+  const v = a.map(i => d[i] && d[i].hi).filter(x => x != null); return v.length ? Math.round(v.reduce((p, x) => p + x, 0) / v.length) : null; }
+function cwxRow(i){ cwxLoad(); const w = CWX && CWX.d && CWX.d[i];
+  if (!w) return `<span>${CWX && CWX.st === 'error' ? 'Today’s weather could not be loaded here. The link below may still work.' : 'Loading today’s weather…'}</span>`;
+  const r = v => v == null ? '–' : Math.round(v) + '°F', al = cwxAlerts(i);
+  return `<div class="cwx"><b>${r(w.now)}</b> now${w.code != null ? ' · ' + cwxSky(w.code) : ''}<br>High ${r(w.hi)} · Low ${r(w.lo)}` +
+    (w.pp != null ? `<br>${Math.round(w.pp)}% chance of rain or snow in the next 24 hours` : '') + (w.wind != null ? `<br>Wind ${Math.round(w.wind)} mph${w.gust != null && w.gust >= w.wind + 5 ? ', gusts ' + Math.round(w.gust) : ''}` : '') + '</div>' +
+    (al.a.length ? al.a.map(a => `<p class="cwxa">⚠ ${esc(a)}</p>`).join('') : ''); }
 const Q = [
  {id:'land', th:'lands', hue:HUE.lands, ramp:'land', title:'Who administers land here?',
   use:'Land protected over time maps the acres of A.T. tracts conveyed by each year, from the conveyance date (CONVEYED) in the A.T. administrative areas layer, loaded live; the slider and Play step from the first recorded conveyance to the latest. Tracts without a recorded conveyance date are left out. Number of land administrators counts the agencies and organizations that administer mapped land in each cell, to show how many parties a project may need to coordinate with, and NPS - APPA lands marks the cells with any APPA land. All three are generalized to grid cells and do not show boundaries or who administers any particular spot; check the tract records before relying on them.',
@@ -2061,7 +2093,13 @@ const Q = [
   use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail community weather.',
   m:[{id:'comm', label:'Trail Communities', int:1, hollow0:1, none:'No Trail Community in this cell', noun:['Trail Community','Trail Communities'],
       fn:(lv, c) => (commCells(lv).get(c) || []).length, colorFn:v => v > 0 ? HUE.comm : null,
-      legendFn:() => `<div class="row"><i style="background:${HUE.comm}"></i><span>Cell with a Trail Community</span></div><p class="sub">Communities just off the corridor are placed in the nearest cell.</p>`}]},
+      legendFn:() => `<div class="row"><i style="background:${HUE.comm}"></i><span>Cell with a Trail Community</span></div><p class="sub">Communities just off the corridor are placed in the nearest cell.</p>`},
+     {id:'cwx', label:'Weather today', int:1, fn:(lv, c) => cwxVal(lv, c), showFn:v => v + '°F high today',
+      get none(){ return !CWX || CWX.st === 'loading' && !CWX.d ? 'Loading today’s weather…' : !CWX.d ? 'Today’s weather could not be loaded' : 'No Trail Community in this cell'; },
+      note:'Today’s high at each community, from the Open-Meteo forecast (the same source as Trail community weather). Live: refreshed every 30 minutes while the question is open.',
+      colorFn:v => CWXC.find(k => v <= k[0])[1],
+      legendFn:() => CWXC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') +
+        `<p class="sub">Today’s high at each Trail Community. ${CWX && CWX.t ? 'Updated ' + cwxAgo(CWX.t) + '.' : CWX && CWX.st === 'error' ? 'The forecast could not be loaded.' : 'Loading…'}</p>`}]},
  {id:'pri', th:'nrpz', hue:HUE.nrpz, ramp:'pri', title:'Where do projects need to take a closer look?',
   use:'Shows where unique species have sensitive populations, based on plant and animal records. Use it to screen a proposed project site early, and bring in resource staff before plans firm up where populations are highly or very highly sensitive.',
   m:[{id:'tier', label:'Unique Species', kind:'cat', f:'review_tie'}]},
