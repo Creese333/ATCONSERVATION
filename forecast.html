@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shepherdstown forecast</title>
+<title>Trail town weather · ACT</title>
 <meta name="description" content="Hour-by-hour weather for the next two days around Shepherdstown, Harpers Ferry and the ridges and trails between them, with temperatures set to the real ground.">
 <meta property="og:title" content="Shepherdstown forecast">
 <meta property="og:description" content="Hour by hour for two days, river towns to ridge tops: temperature, wind, rain and snow around Shepherdstown and Harpers Ferry.">
@@ -41,25 +41,36 @@ h2.sec{font-size:20px;font-weight:700;color:#4a4a4a;margin:64px 0 18px}
 .head .links{font-size:15px;line-height:1.65}
 .head .links a{text-decoration:none;display:block}
 .head>div:not(.units){flex:1}
-.tpick{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:4px 0 2px;white-space:nowrap}
-@media (max-width:480px){.tpick span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
-#town{appearance:none;-webkit-appearance:none;border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%231f45c8' stroke-width='2.2'/%3E%3C/svg%3E") no-repeat right 2px center;color:var(--link);font-weight:600;font-size:15.5px;padding:4px 24px 4px 0;cursor:pointer;max-width:100%}
 .units{display:flex;border:1.5px solid var(--ink);flex:none;margin-top:4px}
 .units button{border:0;background:#fff;width:48px;padding:5px 0;font-size:16px;cursor:pointer;min-height:40px}
 .units button[aria-pressed=true]{background:var(--ink);color:#fff}
 </style>
-<div class="col">
-  <div class="top"><i class="dot" id="dot"></i><span id="age">Loading the forecast…</span><button type="button" class="lk" id="reload" aria-label="Fetch the forecast again">↻</button></div>
-  <div class="head">
-    <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 27 11 12l6 8 5-6 12 13z" fill="#3f7d4e"/><path d="M11 12l3 4-3 2-2-2z" fill="#fff"/><path d="M1 31c8-3 13 2 21-1s10-1 13 0" fill="none" stroke="#2f62c9" stroke-width="2.6" stroke-linecap="round"/></svg>
-    <div>
-      <h1 id="h1">shepherdstown 3 km</h1>
-      <label class="tpick"><span>trail town:</span> <select id="town" aria-label="Trail town"></select></label>
-      <div class="links"><a href="https://act.atconservation.com/">A.T. conservation map ↗</a><a href="#accuracy">Accuracy ↓</a></div>
-    </div>
-    <div class="units" role="group" aria-label="Temperature units"><button type="button" data-u="F" aria-pressed="true">°F</button><button type="button" data-u="C" aria-pressed="false">°C</button></div>
-  </div>
-</div>
+<style>
+/* header: ACT navy band with the trail blaze, and the trail-town menu */
+.cbar{background:#1B2E4A;color:#fff;padding:16px 0 18px}
+.c1{display:flex;align-items:center;gap:9px;font:15px/1.3 'Atkinson Hyperlegible',system-ui,sans-serif;color:#B9C7D8}
+.c1 svg{width:13px;height:36px;flex:none}
+.c1 a{color:#B9C7D8;text-decoration:none}.c1 a:not(.cacc){flex:1}.c1 a:hover{color:#fff}
+.c1 .cacc{margin-left:auto;color:#8FE6F8;font-size:14px;white-space:nowrap}
+.cbar h1{font:700 26px/1.2 'Atkinson Hyperlegible',system-ui,sans-serif;margin:10px 0 12px;color:#fff}
+.csel{position:relative;display:block}
+.csel select{appearance:none;-webkit-appearance:none;width:100%;background:#fff;color:#111;border:0;border-radius:9px;padding:13px 44px 13px 14px;font:700 17px 'Atkinson Hyperlegible',system-ui,sans-serif;cursor:pointer;text-overflow:ellipsis}
+.csel select:focus-visible{outline:3px solid #3DD6F5;outline-offset:2px}
+.csel svg{position:absolute;right:15px;top:50%;width:15px;height:10px;margin-top:-5px;pointer-events:none}
+.c2{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font:14px 'Atkinson Hyperlegible',system-ui,sans-serif;color:#B9C7D8}
+.c2 .st{display:flex;align-items:center;gap:8px;min-width:0}
+.c2 .lk{color:#8FE6F8;font-size:19px;padding:0 6px;min-height:36px}
+.cbar .units{border-color:#5B7394}.cbar .units button{background:transparent;color:#fff}.cbar .units button[aria-pressed=true]{background:#fff;color:#1B2E4A}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<header class="cbar"><div class="col">
+  <div class="c1"><svg viewBox="0 0 80 220" aria-hidden="true"><path d="M8.4,193.2L8.1,194.2L9.4,195.5L9.0,193.8ZM57.6,177.8L56.2,180.8L56.2,182.2L56.8,182.6L57.9,181.6ZM3.9,174.0L3.8,175.1L4.6,176.6L5.0,174.6ZM5.8,154.8L5.1,155.6L5.4,158.5L5.9,159.5L6.9,159.6L7.4,159.2L6.6,155.1ZM62.5,144.1L62.1,146.8L60.9,149.0L60.9,154.9L59.9,156.5L60.1,162.0L59.1,163.6L59.5,164.2L60.6,163.4L60.8,161.9L63.1,156.6ZM11.5,100.1L11.0,101.2L10.9,106.8L12.0,107.8L12.9,106.9L12.9,102.0ZM5.1,84.6L4.8,85.2L5.6,86.9L5.1,87.8L4.9,91.6L5.9,95.9L5.1,97.8L5.1,101.0L6.9,104.2L7.0,109.8L5.5,112.5L4.6,116.8L5.4,121.9L7.0,124.1L8.4,123.1L10.6,119.8L11.0,117.1L10.0,114.9L10.0,107.9L8.2,102.8L9.9,99.1L9.8,96.8L8.9,95.0L8.9,91.1L6.8,85.5L5.9,84.6ZM9.6,28.4L7.2,28.8L7.4,32.2L8.4,35.0L9.0,34.5L9.0,32.1L10.0,30.0ZM60.1,18.2L60.5,19.0L61.8,18.6L61.4,17.9ZM8.1,8.6L7.6,9.0L7.5,14.1L8.0,17.2L9.6,19.9L10.6,19.6L11.0,18.6L11.0,12.0L11.6,11.2L12.9,12.0L13.0,20.6L14.0,22.8L14.0,24.8L12.0,27.6L11.8,30.2L10.9,32.0L10.9,34.8L10.1,36.2L10.6,41.5L9.9,43.6L10.1,46.9L9.2,49.6L9.6,57.8L11.9,63.9L11.9,65.1L10.9,66.8L8.2,75.8L8.1,79.6L7.6,80.8L8.2,83.8L9.9,86.8L10.1,89.2L12.0,91.1L12.1,96.2L14.9,100.8L15.0,106.2L14.0,108.9L13.9,112.4L13.0,113.8L12.8,122.1L8.4,125.9L6.1,130.4L6.1,132.4L6.9,134.2L6.9,139.1L7.9,141.4L9.9,143.6L7.6,145.6L8.5,148.2L7.8,153.0L8.8,155.0L8.8,157.9L7.6,159.4L8.0,162.5L5.2,167.2L5.0,168.9L6.9,174.6L6.8,185.4L10.1,192.8L11.6,194.4L12.2,196.0L11.8,197.1L10.4,197.4L11.2,201.1L10.6,203.1L7.5,208.1L7.4,211.1L8.1,211.8L10.2,212.0L16.9,209.0L23.0,209.8L28.5,209.2L33.1,209.5L44.6,213.2L46.6,211.9L51.8,212.4L54.9,214.0L56.2,213.9L57.2,212.9L56.9,209.4L58.0,207.1L57.9,195.8L54.8,187.9L54.9,182.8L53.6,180.6L52.9,176.0L54.1,174.2L55.8,173.4L56.0,171.4L56.9,170.1L56.9,165.4L57.5,163.8L57.1,162.5L57.9,161.1L58.0,157.9L59.0,156.4L59.0,149.1L60.0,147.0L59.9,135.6L60.9,134.2L61.1,131.8L62.0,130.0L62.1,126.5L59.9,119.4L57.1,114.0L57.0,107.0L56.0,104.9L55.9,100.6L54.0,96.0L52.8,89.5L51.5,89.5L49.0,86.2L49.1,85.4L51.5,82.8L51.8,81.5L50.6,80.9L48.5,80.8L47.1,78.4L47.4,77.5L49.5,77.9L51.6,77.2L52.1,75.5L55.8,70.5L56.0,64.0L55.1,60.9L56.1,60.2L57.9,64.1L57.9,70.9L54.2,76.1L54.1,77.1L55.1,78.6L57.5,78.2L57.8,79.4L55.9,82.6L55.9,85.0L54.4,87.8L55.6,91.2L55.4,92.9L56.0,96.2L57.9,101.0L58.0,105.2L59.4,105.8L60.6,104.4L61.6,104.9L59.9,109.8L59.9,114.1L60.9,117.1L61.9,118.4L62.6,118.4L65.0,115.2L65.1,112.9L66.1,109.9L66.0,106.6L65.4,105.8L66.1,102.9L67.0,102.2L67.9,103.5L68.0,111.2L66.9,112.9L66.8,115.0L63.0,122.6L63.1,124.9L64.9,127.4L64.9,146.8L65.9,149.0L67.0,155.0L66.0,156.6L65.9,159.6L65.0,162.2L64.9,165.8L65.6,167.2L64.9,169.2L65.0,177.8L64.1,179.0L62.9,178.5L62.9,169.8L62.1,168.6L62.8,167.2L62.4,165.5L61.0,167.6L61.0,169.8L60.0,172.0L60.0,181.9L59.1,183.8L58.9,187.2L57.6,188.6L60.0,196.4L59.9,199.9L60.6,201.2L59.9,203.0L59.9,206.0L58.9,207.8L58.9,213.0L59.2,214.0L60.2,214.5L61.8,214.4L63.6,213.4L64.8,214.2L71.8,214.0L75.4,215.0L76.1,214.4L77.1,210.5L71.8,197.8L72.8,194.9L72.1,192.9L72.2,185.4L71.1,182.0L71.4,172.9L72.5,171.0L72.9,167.6L71.0,162.8L71.2,159.4L69.8,154.6L67.9,151.8L68.1,148.9L67.4,146.8L69.0,143.9L71.2,135.6L70.0,132.1L70.5,128.9L69.2,126.4L69.6,117.5L71.1,113.9L71.1,109.8L71.9,106.8L71.6,103.2L72.2,100.9L72.0,96.4L70.5,93.9L71.8,88.2L70.2,83.5L71.2,79.0L71.2,74.1L72.4,71.1L72.0,68.0L72.9,65.1L72.6,60.5L74.1,57.5L73.0,55.1L73.0,53.8L75.0,52.1L75.1,46.2L74.5,43.8L76.4,38.2L75.6,36.4L76.2,35.1L76.5,29.9L75.9,25.4L76.8,23.5L76.8,22.0L75.6,17.1L76.8,12.6L77.0,8.0L75.4,5.5L71.5,5.5L69.1,4.8L62.4,5.4L58.0,6.8L50.9,7.1L48.1,6.0L45.4,4.0L42.9,3.8L32.5,7.4L28.1,6.9L25.6,7.8L25.0,9.4L25.9,10.6L25.9,13.9L23.2,14.9L22.1,14.5L21.0,12.2L21.9,10.2L21.4,9.1L18.4,8.9L17.0,9.4L14.8,8.5L11.5,8.2ZM20.2,202.4L21.4,201.2L22.5,201.2L25.5,204.1L25.8,205.2L23.8,206.4L23.0,206.2L20.2,203.5ZM14.0,175.6L16.6,177.5L16.2,179.8L18.2,180.1L19.2,181.9L19.0,182.8L16.2,184.8L15.1,184.2L15.0,182.5L12.5,178.8L13.0,176.9ZM31.9,160.5L33.0,160.5L38.0,166.5L38.1,168.0L37.5,168.8L35.2,169.4L34.5,166.1L31.8,165.9L31.1,165.4L30.4,162.2ZM31.2,128.4L33.8,129.9L33.9,133.1L34.9,135.2L34.8,143.2L35.9,145.2L35.9,150.8L35.0,152.5L35.0,155.5L38.6,160.2L39.8,162.6L39.9,164.6L41.5,167.6L40.9,175.0L40.0,176.6L40.0,179.4L38.9,181.2L38.9,185.4L39.9,187.0L40.0,191.1L38.9,193.8L38.9,196.9L38.2,197.6L37.6,197.6L37.0,196.8L37.0,194.9L38.0,193.2L38.0,185.5L37.0,183.9L37.0,181.0L38.9,175.1L39.0,165.2L37.9,162.0L35.5,159.6L33.2,156.0L33.0,153.1L34.0,151.0L34.1,143.5L33.0,141.4L33.0,134.9L31.5,133.5L32.0,130.8L30.5,129.5ZM61.5,69.1L62.6,69.2L65.8,71.6L65.5,73.8L62.6,73.5L62.6,72.0L61.0,70.1ZM26.1,66.0L26.9,66.8L26.2,68.1L26.9,69.8L26.8,73.4L26.0,73.9L22.8,73.9L21.1,72.5L21.0,71.8L22.2,69.4L23.6,68.8L24.1,67.4ZM48.1,62.0L48.9,62.9L48.8,66.4L46.1,67.6L45.0,66.2L45.9,64.5L46.0,62.8L46.8,62.0ZM35.5,35.5L35.8,36.4L34.9,37.4L33.5,36.9L33.9,36.0ZM62.1,12.1L63.8,14.6L64.0,16.5L65.4,18.2L64.0,19.4L62.9,21.5L62.8,23.2L61.1,26.2L61.4,27.8L60.1,28.4L54.5,25.9L54.0,22.6L52.1,20.4L52.0,18.9L54.5,17.1L57.6,16.9L58.2,15.4L61.4,12.2ZM63.2,8.0L63.4,8.8L62.2,9.8L61.1,9.9L60.1,9.2L60.5,7.6L62.6,7.5Z" fill="#fff" fill-rule="evenodd"/></svg><a href="https://act.atconservation.com/">ACT · Appalachian Conservation Tool</a><a class="cacc" href="#accuracy">Accuracy ↓</a></div>
+  <h1 id="h1">Trail town weather</h1>
+  <label class="csel"><span class="sr">Trail town</span><select id="town"></select><svg viewBox="0 0 15 10" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5l6-6" fill="none" stroke="#1B2E4A" stroke-width="2.4"/></svg></label>
+  <div class="c2"><span class="st"><i class="dot" id="dot"></i><span id="age">Loading the forecast…</span><button type="button" class="lk" id="reload" aria-label="Fetch the forecast again">↻</button></span>
+    <div class="units" role="group" aria-label="Temperature units"><button type="button" data-u="F" aria-pressed="true">°F</button><button type="button" data-u="C" aria-pressed="false">°C</button></div></div>
+</div></header>
 
 <style>
 .find{position:relative;margin:30px 0 0}
@@ -465,7 +476,7 @@ function select(p, how){
 }
 function spot(){
   const s = ser, h = hour, [kind, word] = sky(s.wc[h], s.c[h]);
-  $('#smeta').textContent = `${ftf(s.z)} · ${tlab(h)} ${TZ()} · 3 km model at 60 m ground`;
+  $('#smeta').textContent = `${ftf(s.z)} · ${tlab(h)} ${TZ()} · set to the terrain`;
   $('#sbig').innerHTML = `${Math.round(tv(s.t[h]))}<sup>°${units}</sup>`;
   $('#snow').innerHTML = `<div>${cmp(s.wd[h])} ${Math.round(s.w[h])} mph${s.g[h] >= s.w[h] + 10 ? `, gusts ${Math.round(s.g[h])}` : ''}</div><div>feels like ${deg(s.f[h], 1)}</div><div>${icon(kind, s.day[h])}${esc(word)}</div>`;
   $('#sspan').textContent = `Next ${HRS} hours, to ${tlab(HRS - 1)}`;
@@ -660,7 +671,7 @@ $('#share').addEventListener('click', async () => { const url = location.href, b
 /* ---------- status, alerts ---------- */
 function age(){ if (!FC) return; const m = Math.round((Date.now() - FC.at) / 60e3), old = m >= 20;
   $('#dot').classList.toggle('old', old);
-  $('#age').textContent = `Forecast ${m < 1 ? 'just fetched' : (m < 60 ? m + ' min' : Math.round(m / 60) + ' h') + ' old'} · ${old ? 'tap ↻ for a fresh one' : 'HRRR runs every hour'}`; }
+  $('#age').textContent = `Updated ${m < 1 ? 'just now' : (m < 60 ? m + ' min' : Math.round(m / 60) + ' h') + ' ago'} · ${old ? 'tap ↻ for a fresh one' : 'hour by hour for 48 hours'}`; }
 setInterval(age, 60e3);
 $('#reload').addEventListener('click', () => { store.set(PFX + 'wx2', null); location.reload(); });
 async function alerts(){
@@ -745,7 +756,7 @@ accIO.observe($('#acc'));
 
 /* ---------- the town: words on the page, the town menu, the NWS office ---------- */
 { const nm = TW ? TW.name : 'Shepherdstown', short = TW ? TQ.replace(/-/g, ' ') : 'shepherdstown';
-  document.title = `${nm} forecast`; $('#h1').textContent = `${short} 3 km`; $('#sname').textContent = HOME.name; $('#uname').textContent = HOME.name;
+  document.title = `${nm} weather · ACT`; $('#sname').textContent = HOME.name; $('#uname').textContent = HOME.name;
   document.querySelectorAll('.tname').forEach(e => e.textContent = nm);
   $('#accintro').textContent = `Mean absolute error (MAE) against the NWS weather stations nearest ${HOME.name}, over the past 7 days. Each square: this page’s MAE relative to raw HRRR, the 3 km model it starts from. Negative means this page was closer.`;
   if (TW){ $('#hftitle').textContent = `${HOME.name}, town to ridge`;
