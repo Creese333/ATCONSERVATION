@@ -1973,16 +1973,20 @@ let CSVC = null;
 function csvcKind(t){ const sh = t.shop, tu = t.tourism, am = t.amenity;
   if (/^(supermarket|convenience|greengrocer|general)$/.test(sh || '')) return 'groc'; if (/^(outdoor|sports)$/.test(sh || '')) return 'outf'; if (sh === 'laundry' || am === 'laundry') return 'laund';
   if (/^(hotel|motel|hostel|guest_house|camp_site|alpine_hut)$/.test(tu || '')) return 'lodge'; if (am === 'post_office') return 'post'; if (/^(hospital|clinic|doctors|pharmacy)$/.test(am || '')) return 'med'; return null; }
-function csvcLoad(){ if (CSVC && (CSVC.st === 'loading' || CSVC.st === 'done' || (CSVC.st === 'error' && Date.now() - CSVC.at < 12e4))) return;
-  try { const c = JSON.parse(localStorage.getItem('act-csvc-v1') || 'null'); if (c && Date.now() - c.t < 6048e5 && c.d && c.d.length === COMMS.length){ CSVC = {st:'done', d:c.d, t:c.t}; return; } } catch (e){}
-  CSVC = {st:'loading'}; const R = 4828;
-  const q = '[out:json][timeout:90];(' + COMMS.map(t => { const a = `(around:${R},${t.lat},${t.lon})`; return `nwr${a}[shop~"^(supermarket|convenience|greengrocer|general|outdoor|sports|laundry)$"];nwr${a}[tourism~"^(hotel|motel|hostel|guest_house|camp_site|alpine_hut)$"];nwr${a}[amenity~"^(post_office|hospital|clinic|doctors|pharmacy|laundry)$"];`; }).join('') + ');out center tags;';
-  fetch('https://overpass-api.de/api/interpreter', {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}})
-    .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(j => {
-      const d = COMMS.map(() => ({groc:0, lodge:0, outf:0, post:0, laund:0, med:0, n:0}));
-      (j.elements || []).forEach(e => { const k = csvcKind(e.tags || {}), la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if (!k || la == null) return;
-        COMMS.forEach((t, i) => { if (mi2(t.lat, t.lon, la, lo) <= 3){ d[i][k]++; d[i].n++; } }); });
-      CSVC = {st:'done', d, t:Date.now()}; try { localStorage.setItem('act-csvc-v1', JSON.stringify({t:CSVC.t, d})); } catch (e){} cwxDone(); })
+function csvcLoad(){ try { localStorage.removeItem('act-csvc-v1'); } catch (e){} if (CSVC && (CSVC.st === 'loading' || CSVC.st === 'done' || (CSVC.st === 'error' && Date.now() - CSVC.at < 12e4))) return;
+  try { const c = JSON.parse(localStorage.getItem('act-csvc-v2') || 'null'); if (c && Date.now() - c.t < 6048e5 && c.d && c.d.length === COMMS.length){ CSVC = {st:'done', d:c.d, t:c.t}; return; } } catch (e){}
+  CSVC = {st:'loading'}; const R = 4828, EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  const one = (ts, k) => { const q = '[out:json][timeout:60];(' + ts.map(t => { const a = `(around:${R},${t.lat},${t.lon})`; return `nwr${a}[shop~"^(supermarket|convenience|greengrocer|general|outdoor|sports|laundry)$"];nwr${a}[tourism~"^(hotel|motel|hostel|guest_house|camp_site|alpine_hut)$"];nwr${a}[amenity~"^(post_office|hospital|clinic|doctors|pharmacy|laundry)$"];`; }).join('') + ');out center tags;';
+    return fetch(EPS[k], {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}})
+      .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(j => { if (j.remark && /error|timed out|out of memory/i.test(j.remark)) throw Error(j.remark); return j.elements || []; })
+      .catch(e => { if (k + 1 < EPS.length) return one(ts, k + 1); throw e; }); };
+  (async () => { const els = []; for (let a = 0; a < COMMS.length; a += 7) els.push(...await one(COMMS.slice(a, a + 7), 0));
+    const d = COMMS.map(() => ({groc:0, lodge:0, outf:0, post:0, laund:0, med:0, n:0}));
+    els.forEach(e => { const k = csvcKind(e.tags || {}), la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if (!k || la == null) return;
+      COMMS.forEach((t, i) => { if (mi2(t.lat, t.lon, la, lo) <= 3){ d[i][k]++; d[i].n++; } }); });
+    if (!d.some(x => x.n)) throw Error('empty reply');   /* every community at zero means the service answered with nothing, not that there is nothing */
+    CSVC = {st:'done', d, t:Date.now()}; try { localStorage.setItem('act-csvc-v2', JSON.stringify({t:CSVC.t, d})); } catch (e){} cwxDone(); })()
     .catch(e => { CSVC = {st:'error', at:Date.now(), msg:e.message}; cwxDone(); }); }
 function csvcVal(lv, c){ const a = commIx(lv, c); if (!a) return null; csvcLoad(); if (!CSVC || !CSVC.d) return null; return Math.max(...a.map(i => CSVC.d[i].n)); }
 /* air quality now (U.S. AQI) */
