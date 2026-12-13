@@ -215,8 +215,9 @@ footer p{margin:0 0 20px;color:#333}
 </style>
 <div class="col prose">
   <h2 class="sec" id="accuracy">Accuracy</h2>
-  <p>Not scored yet. A running score against the airport, cooperative observer and citizen weather stations around Shepherdstown would be the next step.</p>
-  <p>What to expect until then:</p>
+  <p id="accintro">Mean absolute error (MAE) against the NWS weather stations nearest Shepherdstown, over the past 7 days. Each square: this page’s MAE relative to raw HRRR, the 3 km model it starts from. Negative means this page was closer.</p>
+  <div id="acc"><p class="fine">The score loads when you reach this section.</p></div>
+  <p>Wind, rain and snow are not adjusted, so they score the same as HRRR. What else to expect:</p>
   <ul>
     <li>Temperatures are moved from the model’s ground to each spot’s real height at 3.6 °F per 1,000 ft. The model’s 3 km ground runs partway up the hills, so the river towns read a little warmer than the raw model, and Maryland Heights and the Blue Ridge crest read colder.</li>
     <li>On clear, calm nights cold air drains into the Potomac and Shenandoah valleys and pools there. Then the river can be several degrees colder than shown, and the ridges warmer. Fall and winter mornings are when this matters most.</li>
@@ -237,6 +238,22 @@ footer p{margin:0 0 20px;color:#333}
 
 <style>
 @media (max-width:480px){.head h1{font-size:19px}.find input{font-size:18px}.ctl label,#fld,#tlab,#play{font-size:18px}.big{font-size:72px}.nowtx{font-size:18px}.rows li{font-size:16px}#fld{padding-right:24px}}
+</style>
+<style>
+.acc{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:5px;align-items:center;margin:8px 0 0}
+.acc .h{font-size:15px;color:#555;text-align:center;padding-bottom:6px}
+.acc .g{grid-column:1/-1;font-size:14px;font-weight:600;letter-spacing:.12em;color:#444;border-bottom:2px solid #ccc;padding:18px 0 6px}
+.acc button{all:unset;cursor:pointer;font-size:15.5px;line-height:1.3;padding:4px 0}
+.acc button[aria-pressed=true]{font-weight:700}
+.acc i{font-style:normal;text-align:center;padding:12px 0;font-size:16px;background:#F0F0F0;color:#666}
+.acc i.b2{background:#2F6FC6;color:#fff}.acc i.b1{background:#D3E5FA;color:#111}.acc i.r2{background:#C83A2E;color:#fff}.acc i.r1{background:#F6D5D1;color:#111}
+.acc i.ov{outline:2.5px solid #111;outline-offset:-2.5px}
+.acckey{margin:18px 0 0;padding:0;list-style:none;font-size:14.5px;color:#444}
+.acckey li{display:flex;align-items:center;gap:10px;margin:4px 0}
+.acckey span{display:inline-flex;gap:3px;width:52px}.acckey b{width:22px;height:22px;display:inline-block}
+.accd{margin:26px 0 0}.accd p{margin:0 0 4px}.accd .fine{margin:0}
+#accchart{display:block;width:100%;height:210px;margin:14px 0 22px}
+#accchart text{font-family:var(--mono)}
 </style>
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <script>
@@ -584,7 +601,7 @@ document.addEventListener('keydown', e => { if (e.target.closest('input,select,t
 $('#fld').innerHTML = FLD.map(f => `<option value="${f.k}"${f === fld ? ' selected' : ''}>${f.name}</option>`).join('');
 $('#fld').addEventListener('change', () => { fld = FK[$('#fld').value]; store.set('shhf-fld', fld.k); refresh(); });
 document.querySelectorAll('.units button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.u === units);
-  b.addEventListener('click', () => { units = b.dataset.u; store.set('shhf-u', units); document.querySelectorAll('.units button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); }); });
+  b.addEventListener('click', () => { units = b.dataset.u; store.set('shhf-u', units); document.querySelectorAll('.units button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); if (ACC) accDetail(); }); });
 function dayTicks(){ let h = ''; TIMES.forEach((t, i) => { const p = tp(i); if (p.h === 12 || (i === 0 && p.h < 12)) h += `<span style="left:${i / (HRS - 1) * 100}%">${p.day}</span>`; }); $('#days').innerHTML = h; }
 function refresh(){
   if (!G || !sel) return; $('#tlab').textContent = tlab(hour);
@@ -641,6 +658,79 @@ async function alerts(){
     .then(j => (j && j.features || []).forEach(f => seen.set(f.properties.id || f.id, f.properties))).catch(() => {})));
   ALERTS = [...seen.values()]; refresh();
 }
+
+/* ---------- accuracy: the past 7 days at the nearest NWS stations, this page's method against raw HRRR ---------- */
+const PRE = 'https://previous-runs-api.open-meteo.com/v1/forecast';
+let ACC = null, accSel = 'all';
+async function accLoad(){
+  $('#acc').innerHTML = '<p class="fine">Scoring the past 7 days…</p>';
+  const st = await fetch('https://api.weather.gov/points/39.4301,-77.8047/stations', {headers:{Accept:'application/geo+json'}}).then(r => r.json());
+  const home = {lat:39.4301, lon:-77.8047};
+  const stations = (st.features || []).map(f => ({id:f.properties.stationIdentifier, name:f.properties.name, z:f.properties.elevation && f.properties.elevation.value,
+    lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1]})).filter(s => s.z != null && dist(s, home) < 75).slice(0, 8);
+  if (!stations.length) throw new Error('no stations');
+  const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 19) + 'Z';
+  const obs = await Promise.all(stations.map(s => fetch(`https://api.weather.gov/stations/${s.id}/observations?start=${since}&limit=500`, {headers:{Accept:'application/geo+json'}})
+    .then(r => r.ok ? r.json() : {features:[]}).catch(() => ({features:[]}))));
+  const q = m => `${PRE}?latitude=${stations.map(s => s.lat.toFixed(4))}&longitude=${stations.map(s => s.lon.toFixed(4))}&elevation=${stations.map(() => 'nan')}` +
+    `&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2&temperature_unit=fahrenheit&timezone=GMT&past_days=7&forecast_days=1${m ? '&models=' + m : ''}`;
+  let fc = null; for (const m of ['ncep_hrrr_conus', 'gfs_seamless', '']){ const r = await fetch(q(m)).catch(() => null); if (r && r.ok){ fc = await r.json(); fc.model = m; break; } }
+  if (!fc) throw new Error('previous runs');
+  const fa = Array.isArray(fc) ? fc : [fc], now = Date.now(), blocks = [];   /* one block per station and day */
+  stations.forEach((s, k) => {
+    const o = {}; (obs[k].features || []).forEach(f => { const p = f.properties, t = Date.parse(p.timestamp), v = p.temperature && p.temperature.value;
+      if (v == null || !isFinite(t)) return; const hr = Math.round(t / 36e5) * 36e5; if (Math.abs(t - hr) > 12 * 6e4) return;
+      const key = new Date(hr).toISOString().slice(0, 13); if (!(key in o) || Math.abs(t - hr) < o[key].d) o[key] = {v:v * 9 / 5 + 32, d:Math.abs(t - hr)}; });
+    const h = fa[k].hourly, zc = fa[k].elevation, adj = LAPSE * (zc - s.z);
+    h.time.forEach((tt, i) => { const ob = o[tt.slice(0, 13)]; if (!ob || Date.parse(tt + ':00Z') > now) return; const day = tt.slice(0, 10);
+      [['d1', h.temperature_2m_previous_day1], ['d2', h.temperature_2m_previous_day2]].forEach(([L, a]) => { const f = a && a[i]; if (f == null) return;
+        let b = blocks.find(x => x.s === s.id && x.day === day && x.L === L); if (!b){ b = {s:s.id, day, L, raw:0, adj:0, n:0}; blocks.push(b); }
+        b.raw += Math.abs(f - ob.v); b.adj += Math.abs(f + adj - ob.v); b.n++; }); }); });
+  ACC = {stations:stations.filter(s => blocks.some(b => b.s === s.id)), blocks, model:fc.model}; accDraw();
+}
+function accStat(bs){
+  const sum = a => a.reduce((t, b) => [t[0] + b.raw, t[1] + b.adj, t[2] + b.n], [0, 0, 0]), [r, a, n] = sum(bs);
+  if (!n || !r) return null; const pct = a / r - 1, boots = [];
+  for (let k = 0; k < 1000; k++){ let rr = 0, aa = 0; for (let j = 0; j < bs.length; j++){ const b = bs[Math.floor(Math.random() * bs.length)]; rr += b.raw; aa += b.adj; } boots.push(rr ? aa / rr - 1 : 0); }
+  boots.sort((x, y) => x - y); const q = p => boots[Math.floor(p * (boots.length - 1))];
+  const cls = q(.025) > 0 ? 'r2' : q(.975) < 0 ? 'b2' : q(.1) > 0 ? 'r1' : q(.9) < 0 ? 'b1' : '';
+  return {pct, cls, raw:r / n, adj:a / n, n};
+}
+function accDraw(){
+  const {stations, blocks} = ACC, rows = [['all', `All ${stations.length} stations`], ...stations.map(s => [s.id, s.name.replace(/ (Regional |Municipal |Executive )?Airport.*$/i, '').replace(/,.*$/, '') + ` (${s.id})`])];
+  const cell = (id, L, ov) => { const bs = blocks.filter(b => (id === 'all' || b.s === id) && (!L || b.L === L)), r = accStat(bs);
+    return r ? `<i class="${r.cls}${ov && id === accSel ? ' ov' : ''}">${r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}${Math.abs(Math.round(r.pct * 100))}%</i>` : '<i>–</i>'; };
+  $('#acc').innerHTML = `<div class="acc"><span></span><span class="h">24 h</span><span class="h">48 h</span><span class="h">Overall</span><span class="g">TEMPERATURE</span>` +
+    rows.map(([id, nm]) => `<button type="button" data-s="${esc(id)}" aria-pressed="${id === accSel}">${esc(nm)}</button>${cell(id, 'd1')}${cell(id, 'd2')}${cell(id, '', 1)}`).join('') + `</div>
+    <ul class="acckey"><li><span><b style="background:#2F6FC6"></b><b style="background:#C83A2E"></b></span>lower / higher MAE than HRRR, 95% CI</li><li><span><b style="background:#D3E5FA"></b><b style="background:#F6D5D1"></b></span>lower / higher, 80% CI</li><li><span><b style="background:#F0F0F0"></b></span>no significant difference</li></ul>
+    <div class="accd" id="accd"></div>`;
+  accDetail();
+}
+function accDetail(){
+  const {stations, blocks} = ACC, bs = blocks.filter(b => accSel === 'all' || b.s === accSel), r = accStat(bs); if (!r){ $('#accd').innerHTML = ''; return; }
+  const days = [...new Set(bs.map(b => b.day))].sort(), daily = days.map(d => { const x = bs.filter(b => b.day === d), n = x.reduce((t, b) => t + b.n, 0);
+    return {d, raw:x.reduce((t, b) => t + b.raw, 0) / n, adj:x.reduce((t, b) => t + b.adj, 0) / n}; }), won = daily.filter(d => d.adj < d.raw).length;
+  const u = v => units === 'C' ? (v * 5 / 9).toFixed(1) + ' °C' : v.toFixed(1) + ' °F';
+  const sig = {b2:'Lower, 95% confidence.', b1:'Lower, 80% confidence.', r2:'Higher, 95% confidence.', r1:'Higher, 80% confidence.', '':'Not significant.'}[r.cls];
+  const who = accSel === 'all' ? `${stations.length} NWS stations: ${stations.map(s => s.id).join(', ')}` : stations.find(s => s.id === accSel).name;
+  $('#accd').innerHTML = `<p><b>MAE: this page ${u(r.adj)}, HRRR ${u(r.raw)}</b></p><p class="fine">${sig} Lower on ${won} of ${daily.length} days. ${r.n.toLocaleString('en-US')} station-hours.</p><p class="fine">${esc(who)}</p>
+    <p style="margin-top:18px">Daily MAE, ${units === 'C' ? '°C' : '°F'}</p><p class="fine">━ this page &nbsp; <span style="color:#999">━ HRRR</span></p><svg id="accchart" role="img" aria-label="Daily mean absolute error, this page and HRRR"></svg>`;
+  const svg = $('#accchart'), W2 = svg.clientWidth || 340, H2 = 210, pl = 40, pr = 8, pt = 10, pb = 26, iw = W2 - pl - pr, ih = H2 - pt - pb, k = units === 'C' ? 5 / 9 : 1;
+  const vals = daily.flatMap(d => [d.raw * k, d.adj * k]), lo = Math.floor(Math.min(...vals) * 2) / 2 - .5, hi = Math.ceil(Math.max(...vals) * 2) / 2 + .5;
+  const x = i => pl + (daily.length < 2 ? iw / 2 : i * iw / (daily.length - 1)), y = v => pt + ih - (v * k - lo) / (hi - lo) * ih;
+  let g = ''; for (let v = Math.ceil(lo); v <= hi; v += Math.max(.5, Math.round((hi - lo) / 3 * 2) / 2)) g += `<line x1="${pl}" x2="${pl + iw}" y1="${pt + ih - (v - lo) / (hi - lo) * ih}" y2="${pt + ih - (v - lo) / (hi - lo) * ih}" stroke="#e2e2e2"/><text x="${pl - 6}" y="${pt + ih - (v - lo) / (hi - lo) * ih + 4}" text-anchor="end" font-size="12" fill="#888">${v.toFixed(1)}</text>`;
+  for (let i = 0; i + 1 < daily.length; i++){ const a = daily[i], b = daily[i + 1];
+    g += `<path d="M${x(i)} ${y(a.adj)}L${x(i + 1)} ${y(b.adj)}L${x(i + 1)} ${y(b.raw)}L${x(i)} ${y(a.raw)}z" fill="${a.adj + b.adj < a.raw + b.raw ? '#D3E5FA' : '#F6D5D1'}"/>`; }
+  const line = (key, c, w) => `<path d="${daily.map((d, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(d[key])).join('')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  g += line('raw', '#999', 2.2) + line('adj', '#111', 2.4);
+  const dl = d => { const [yy, mm, dd] = d.split('-').map(Number); return new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString('en-US', {timeZone:'UTC', month:'short', day:'numeric'}); };
+  g += `<text x="${x(0)}" y="${H2 - 6}" font-size="12" fill="#888">${dl(days[0])}</text><text x="${x(daily.length - 1)}" y="${H2 - 6}" font-size="12" fill="#888" text-anchor="end">${dl(days[days.length - 1])}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W2} ${H2}`); svg.innerHTML = g;
+}
+$('#acc').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; accSel = b.dataset.s; accDraw(); });
+const accIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ accIO.disconnect();
+  accLoad().catch(e => { console.warn('accuracy', e); $('#acc').innerHTML = '<p class="fine">The score could not be loaded right now. It needs the NWS station feed and the Open-Meteo archive.</p>'; }); } }, {rootMargin:'300px'});
+accIO.observe($('#acc'));
 
 /* ---------- start ---------- */
 let fcOk = false, ground = false, styled = false, started = false;
