@@ -97,7 +97,7 @@ CATCOL.WX_WETM = [['January','#2F4B7C'],['February','#46669A'],['March','#6E8FBF
 CATCOL.TSR = [['Good','#3FA672'],['Neutral (flat)','#A7B3C2'],['Poor','#E39A3B'],['Very poor','#C8323C']]; D.cats.TSR = CATCOL.TSR.map(e => e[0]);
 const CATMAP = {}; for (const k in CATCOL){ CATMAP[k] = new Map(CATCOL[k].map(e => [e[0], e])); }
 /* Blue Ridge color scheme */
-const HUE = {lands:'#3B82F6', veg:'#3FA796', inat:'#F57C1F', live:'#8FD3B6', ebird:'#1E7FC6', nrpz:'#9B6BC8', eff:'#B03A73', soil:'#7A4A24', feat:'#2F7A3B', wet:'#1FA9C9', rest:'#821225', phen:'#F0C419', hist:'#A08C5B', pest:'#C0502E', ffly:'#B5D334', pinv:'#D9661A', cult:'#5E8C31', geo:'#6B7F94', wx:'#4A7FB5', tvul:'#6A4FB3', mig:'#05D16D'};
+const HUE = {comm:'#E2725B', lands:'#3B82F6', veg:'#3FA796', inat:'#F57C1F', live:'#8FD3B6', ebird:'#1E7FC6', nrpz:'#9B6BC8', eff:'#B03A73', soil:'#7A4A24', feat:'#2F7A3B', wet:'#1FA9C9', rest:'#821225', phen:'#F0C419', hist:'#A08C5B', pest:'#C0502E', ffly:'#B5D334', pinv:'#D9661A', cult:'#5E8C31', geo:'#6B7F94', wx:'#4A7FB5', tvul:'#6A4FB3', mig:'#05D16D'};
 /* eBird habitat groups: each has a species count field (_SPP) and a species list field (_LIST); exports spell out the shortened label */
 const BIRD_GROUPS = [['FOREST_INT','Forest interior'],['FOREST_GEN','Forest generalist'],['CONIFER','High-elev. conifer','High-elevation conifer'],['SHRUB','Shrubland'],['GRASS','Grassland'],
   ['EDGE','Edge'],['WETLAND','Wetland'],['RIPARIAN','Riparian'],['WATERBIRD','Waterbird'],['SHORE','Shorebird'],['SEABIRD','Seabird']]
@@ -1269,6 +1269,14 @@ const MONTHS_LONG = ['January','February','March','April','May','June','July','A
 function wxStripTop(m, lv){ const C = wxClasses(m, lv); m._floor = m.wxFloor ? Math.floor(C.lo / 5) * 5 - 5 : 0; return Math.max(1e-6, (m.wxSkew ? (C.b.length ? C.b[C.b.length - 1] * 1.3 : 1) : C.hi) - m._floor); }
 const wxM = (o) => Object.assign(o, {colorFn(v, lv){ return wxCol(this, v, lv); }, legendFn(lv){ return wxLegend(this, lv); }, stripTop(lv){ return wxStripTop(this, lv); }, stripH(v){ return Math.max(.001, v - (this._floor || 0)); }});
 /* the Weather and climate section in the cell details, for one cell or a selection (averages over the cells) */
+/* Trail Communities in the selected cells, or the nearest one, with its weather page */
+function commBox(lv, cells){ const m = commCells(lv), ix = [...new Set(cells.flatMap(c => m.get(c) || []))];
+  let b = `<div class="sec" style="--hue:${HUE.comm}"><h3>Trail Communities</h3>`;
+  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}<a href="${commUrl(t)}" target="_blank" rel="noopener">Trail community weather ↗</a></div>`;
+  if (ix.length) b += ix.map(i => row(COMMS[i])).join('');
+  else { const p = D.levels[lv].c[cells[0]], dd = t => Math.hypot((p[0] - t.lat) * 69.1, (p[1] - t.lon) * 69.1 * Math.cos(p[0] * Math.PI / 180)), t = COMMS.slice().sort((a, b2) => dd(a) - dd(b2))[0];
+    b += `<p class="none">No Trail Community in ${cells.length > 1 ? 'the selected cells' : 'this cell'}. The nearest:</p>` + row(t, `<span>about ${fmt(Math.round(dd(t)), 0)} miles away</span>`); }
+  return b + `<p class="none" style="font-size:13.5px;margin-top:8px">From the A.T. Communities list at appalachiantrail.com.</p></div>`; }
 function wxBox(lv, cells){ const many = cells.length > 1; let b = `<div class="sec" style="--hue:${HUE.wx}"><h3>Weather and climate</h3>`;
   if (!D.themes.wx || !D.themes.wx[lv]) return b + '<p class="none">The weather summaries (weather.json) have not been built yet.</p></div>';
   const ci = cells.filter(c => has('wx', lv, c)); if (!ci.length) return b + `<p class="none">No weather summary for ${many ? 'the selected cells' : 'this cell'}.</p></div>`;
@@ -1906,6 +1914,16 @@ function qVizHTML(){ const d0 = QVIZ[S.q.id]; if (!d0) return ''; const d = d0.p
 function qVizRefresh(){ if (S.m.find || !qVizOn(S.q)) return; const t = $('#qvizc'); if (t) t.outerHTML = qVizHTML(); }
 const geoCharts = lv => geoShareHTML(lv) + geoLithHTML(lv);
 function geoVizRefresh(){ if (S.q.id !== 'geo' || S.m.find) return; const t = $('#geolith'), u = $('#geoshare'); if (t) t.outerHTML = geoLithHTML(dispLevel()); if (u) u.outerHTML = geoShareHTML(dispLevel()); }
+/* ---------- A.T. Trail Communities (as listed at appalachiantrail.com) ---------- */
+const COMMS = [["helen", "Helen", "GA", 34.7015, -83.7302], ["dahlonega", "Dahlonega", "GA", 34.5326, -83.9849], ["ellijay", "Ellijay & Gilmer County", "GA", 34.6948, -84.4827], ["hot-springs", "Hot Springs", "NC", 35.8929, -82.8279], ["erwin", "Unicoi County", "TN", 36.1451, -82.4168], ["damascus", "Damascus", "VA", 36.6334, -81.7837], ["abingdon", "Abingdon", "VA", 36.7098, -81.9774], ["bland", "Bland County", "VA", 37.1007, -81.1162], ["narrows", "Narrows", "VA", 37.3318, -80.8081], ["troutville", "Troutville", "VA", 37.4146, -79.8781], ["buena-vista", "Buena Vista & Glasgow", "VA", 37.7343, -79.3539], ["nelson-county", "Nelson County", "VA", 37.8968, -78.872], ["waynesboro", "Waynesboro", "VA", 38.0685, -78.8895], ["luray", "Luray & Page County", "VA", 38.6654, -78.4594], ["front-royal", "Front Royal", "VA", 38.9182, -78.1944], ["", "Harpers Ferry & Bolivar", "WV", 39.3243, -77.7311], ["boiling-springs", "Boiling Springs", "PA", 40.1498, -77.1283], ["duncannon", "Duncannon", "PA", 40.3981, -77.0283], ["wind-gap", "Wind Gap", "PA", 40.8482, -75.2913], ["warwick", "Warwick", "NY", 41.2565, -74.3599], ["pawling", "Dover & Pawling", "NY", 41.562, -73.6029], ["harlem-valley", "Harlem Valley", "NY", 41.8473, -73.5571], ["great-barrington", "Great Barrington", "MA", 42.1959, -73.3621], ["norwich", "Norwich", "VT", 43.7151, -72.3079], ["hanover", "Hanover", "NH", 43.7022, -72.2896], ["rangeley", "Rangeley", "ME", 44.9659, -70.6428], ["monson", "Monson", "ME", 45.2864, -69.5017], ["millinocket", "Millinocket", "ME", 45.6573, -68.7098]].map(([slug, name, st, lat, lon]) => ({slug, name, st, lat, lon}));
+/* each community sits in the cell around it; one off the corridor goes to the nearest cell (within 25 km) */
+const COMMC = new Map();
+function commCells(lv){ const L_ = D.levels[lv]; let m = COMMC.get(L_); if (m) return m; m = new Map();
+  COMMS.forEach((t, i) => { let c = phCell(lv, t.lat, t.lon);
+    if (c < 0){ let bd = 25; L_.c.forEach((p, j) => { const d = Math.hypot((p[0] - t.lat) * 111.2, (p[1] - t.lon) * 111.2 * Math.cos(t.lat * Math.PI / 180)); if (d < bd){ bd = d; c = j; } }); }
+    if (c >= 0){ const a = m.get(c) || []; a.push(i); m.set(c, a); } });
+  COMMC.set(L_, m); return m; }
+const commUrl = t => 'forecast.html' + (t.slug ? '?town=' + t.slug : '');
 const Q = [
  {id:'land', th:'lands', hue:HUE.lands, ramp:'land', title:'Who administers land here?',
   use:'Land protected over time maps the acres of A.T. tracts conveyed by each year, from the conveyance date (CONVEYED) in the A.T. administrative areas layer, loaded live; the slider and Play step from the first recorded conveyance to the latest. Tracts without a recorded conveyance date are left out. Number of land administrators counts the agencies and organizations that administer mapped land in each cell, to show how many parties a project may need to coordinate with, and NPS - APPA lands marks the cells with any APPA land. All three are generalized to grid cells and do not show boundaries or who administers any particular spot; check the tract records before relying on them.',
@@ -2039,6 +2057,11 @@ const Q = [
      /* last: all A.T. facilities together, and miles of A.T.; Shelters (first) opens the question */
      {id:'fac', label:'Trail facilities', f:'N_FAC', int:1, hollow0:1, none:'None in this cell', noun:['facility','facilities'], note:'Shelters, campsites, privies, parking areas, bridges, buildings, dams and tunnels.'},
      {id:'atmi', label:'A.T. miles', f:'AT_MI', d:1, hollow0:1, none:'None in this cell', showFn:v => fmt(v, 1) + ' mi'}]},
+ {id:'comm', th:'feat', hue:HUE.comm, ramp:'feat', title:'What’s going on in our Trail Communities?',
+  use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail community weather.',
+  m:[{id:'comm', label:'Trail Communities', int:1, hollow0:1, none:'No Trail Community in this cell', noun:['Trail Community','Trail Communities'],
+      fn:(lv, c) => (commCells(lv).get(c) || []).length, colorFn:v => v > 0 ? HUE.comm : null,
+      legendFn:() => `<div class="row"><i style="background:${HUE.comm}"></i><span>Cell with a Trail Community</span></div><p class="sub">Communities just off the corridor are placed in the nearest cell.</p>`}]},
  {id:'pri', th:'nrpz', hue:HUE.nrpz, ramp:'pri', title:'Where do projects need to take a closer look?',
   use:'Shows where unique species have sensitive populations, based on plant and animal records. Use it to screen a proposed project site early, and bring in resource staff before plans firm up where populations are highly or very highly sensitive.',
   m:[{id:'tier', label:'Unique Species', kind:'cat', f:'review_tie'}]},
@@ -2690,7 +2713,7 @@ const sndSection = (lv, c) => sndBox(lv, [c]);
 
 const QGRP = {rest:'Priorities', tvul:'Priorities', pri:'Priorities', inv:'Threats', pest:'Threats', fcond:'Threats', pinv:'Threats', veg:'Plants and wildlife', bird:'Plants and wildlife', mig:'Plants and wildlife',
   phen:'Plants and wildlife', ffly:'Plants and wildlife', rec:'Plants and wildlife', geo:'Land, water and climate', soil:'Land, water and climate', wet:'Land, water and climate', wx:'Land, water and climate', snd:'Land, water and climate', vs:'Land, water and climate',
-  hist:'Cultural resources', cult:'Cultural resources', feat:'Stewardship', eff:'Plants and wildlife', land:'Stewardship'};
+  hist:'Cultural resources', cult:'Cultural resources', feat:'Stewardship', comm:'Stewardship', eff:'Plants and wildlife', land:'Stewardship'};
 const QGOFF = new Set();   // folded question groups (filled from this browser's settings below)
 /* questions taken off the list: What can be seen from the trail? covers a few overlooks, not the whole trail */
 const QOFF = new Set(['vs']);
@@ -3044,7 +3067,14 @@ function qOpenAt(){ const q = S.q; if (!q) return;
     if (++QTRY < 40){ clearTimeout(QTT); QTT = setTimeout(qOpenAt, 150); }
     return; }
   try { map.fitBounds(at, {padding:[28, 28], maxZoom:12, animate:false}); QFIT = true; } catch (e){} }
-function redraw(){ qOpenAt(); draw(); strip(); try { featPts(); } catch (e){ /* the layers are set up further down; before then there is nothing to switch */ } writeHash(); }
+function redraw(){ qOpenAt(); draw(); strip(); try { featPts(); } catch (e){ /* the layers are set up further down; before then there is nothing to switch */ } try { commMarks(); } catch (e){} writeHash(); }
+/* Trail Communities: named markers while that question is open; tapping one selects its cell */
+let COMMK = null;
+function commMarks(){ const on = S.q && S.q.id === 'comm' && !S.m.find;
+  if (!on){ if (COMMK){ COMMK.forEach(k => k.remove()); COMMK = null; } return; } if (COMMK) return;
+  COMMK = COMMS.map((t, ti) => { const el = document.createElement('button'); el.type = 'button'; el.className = 'commk'; el.innerHTML = `<i></i><span>${esc(t.name)}</span>`; el.title = `${t.name}, ${t.st}`;
+    el.addEventListener('click', e => { e.stopPropagation(); const lv = dispLevel(), m = commCells(lv); for (const [c, a] of m) if (a.includes(ti)){ select(lv, c, true); break; } });
+    return new maplibregl.Marker({element:el, anchor:'left', offset:[-6, 0]}).setLngLat([t.lon, t.lat]).addTo(map.ml); }); }
 /* What's built and maintained: picking a measure that has its own point layer (Shelters, Campsites, Privies, Parking areas,
    Bridges, Vistas, and Maintained landscapes as areas) turns that layer on, so it shows over the cells. It goes off again when another measure or
    question is picked, unless it was already on or the visitor switched it themselves. */
@@ -4787,7 +4817,7 @@ function profile(){ setTimeout(cultVizRefresh); if (S.box) return profileBox(); 
   let b = '';
   if (S.ext === 'huc'){ const note = S.q.id === 'hist' ? `${inCorr(lv, c) ? 'This cell is in the A.T. corridor grid.' : 'Outside the A.T. corridor grid, in the HUC10 shell.'} Switch the extent to A.T. corridor to see the corridor's other layers.`
       : (inCorr(lv, c) ? 'This cell is in the A.T. corridor grid. ' : 'Outside the A.T. corridor grid, in the HUC10 shell. ') + HUCONLY;
-    b = recSection(lv, c) + invSection(lv, c) + cultSection(lv, c) + birdSection(lv, c) + visSection(lv, c) + (S.q.id === 'wet' ? wetSection(lv, c) + soilSection(lv, c) : soilSection(lv, c) + wetSection(lv, c)) + geoSection(lv, c) + tvSection(lv, c) + wxSection(lv, c) + dymSection(lv, c) + sndSection(lv, c) + vsSection(lv, c) + fhrSection(lv, c) + fcSection(lv, c) + histSection(lv, c) + phSection(lv, c);
+    b = (S.q.id === 'comm' ? commBox(lv, [c]) : '') + recSection(lv, c) + invSection(lv, c) + cultSection(lv, c) + birdSection(lv, c) + visSection(lv, c) + (S.q.id === 'wet' ? wetSection(lv, c) + soilSection(lv, c) : soilSection(lv, c) + wetSection(lv, c)) + geoSection(lv, c) + tvSection(lv, c) + wxSection(lv, c) + dymSection(lv, c) + sndSection(lv, c) + vsSection(lv, c) + fhrSection(lv, c) + fcSection(lv, c) + histSection(lv, c) + phSection(lv, c);
     finishProfile(`<p class="none" style="font-size:13.5px;margin:0 0 10px">${note}</p>` + b); inatLive([ring(lv, c)], L_.id[c]); return; }
   profileCorr(lv, c, false); }
 /* run fn with the A.T. corridor cells and layers in place (while the HUC10 extent is on), then put the watershed cells back.
@@ -4832,6 +4862,7 @@ function profileCorr(lv, c, fromHuc){ const L_ = D.levels[lv], par = parentOf(lv
     if (viaParent) b += '<p class="none">Shown for the 7 sq mi cell this square mile sits in.</p>';
   } else b += `<p class="none">No rare species priority zone ${viaParent ? 'in the surrounding 7 sq mi cell' : 'in this cell'}.</p>`;
   b += '</div>'; if (!JERRY) b = b.slice(0, jStart);
+  if (S.q.id === 'comm') b += commBox(lv, [c]);
   b += S.q.id === 'wet' ? wetSection(lv, c) + soilSection(lv, c) : soilSection(lv, c) + wetSection(lv, c);
   b += geoSection(lv, c) + tvSection(lv, c) + wxSection(lv, c) + dymSection(lv, c) + sndSection(lv, c) + vsSection(lv, c) + fhrSection(lv, c) + fcSection(lv, c);
   b += featSection(lv, c);
@@ -5109,9 +5140,9 @@ function prioRefresh(p, progressOnly){ const e = FIDX && FIDX.get(p.sci.toLowerC
 /* records of a species in one cell once its full load is done; null before that */
 function prioCount(p, lv, c){ const st = prioState(p); return st && st.st === 'done' ? st.counts[lv].get(c) || 0 : null; }
 /* panel sections follow the order of the questions; each question opens its own sections (survey effort has none of its own) */
-const QSEC = {geo:['geo'], wx:['wx','dym'], snd:['snd'], vs:['vs'], tvul:['tvul'], fcond:['fcond','fhr','tfall'], cult:['cult'], rest:['rest'], veg:['veg'], rec:['live'], inv:['inat'], bird:['ebird'], mig:['ebird'], pri:['nrpz'], soil:['soil'], wet:['wet'], feat:['feat'], hist:['hist'], eff:['vis'], land:['lands'], phen:['phen'], pest:['phen']};
+const QSEC = {comm:['Trail Communities'], geo:['geo'], wx:['wx','dym'], snd:['snd'], vs:['vs'], tvul:['tvul'], fcond:['fcond','fhr','tfall'], cult:['cult'], rest:['rest'], veg:['veg'], rec:['live'], inv:['inat'], bird:['ebird'], mig:['ebird'], pri:['nrpz'], soil:['soil'], wet:['wet'], feat:['feat'], hist:['hist'], eff:['vis'], land:['lands'], phen:['phen'], pest:['phen']};
 /* which question each popup section and export table belongs to; its place in the list of questions orders them, its color colors them */
-const SECQ = {'Restoration targets':'rest', 'Invasive species':'inv', 'Priority invasives':'pinv', 'iNaturalist Records':'rec', 'Forest pests':'pest', 'Flowering':'phen', 'Fireflies':'ffly',
+const SECQ = {'Trail Communities':'comm', 'Restoration targets':'rest', 'Invasive species':'inv', 'Priority invasives':'pinv', 'iNaturalist Records':'rec', 'Forest pests':'pest', 'Flowering':'phen', 'Fireflies':'ffly',
   'Plants of cultural significance':'cult', 'Birds':'bird', 'Unique species':'pri', 'Vegetation':'veg', 'Geology':'geo', 'Soils':'soil', 'Wetlands':'wet',
   'Facilities and landscapes':'feat', 'Historic resources':'hist', 'Citizen science observers':'eff', 'Land administrators':'land', 'Weather and climate':'wx', 'Trail vulnerability':'tvul', 'Tree fall vulnerability':'fcond', 'Forest health risk':'fcond', 'Forest condition':'fcond', 'Climate change since 1980':'wx', 'Soundscape':'snd', 'Seen from the trail':'vs'};
 const qRank = id => { const i = Q.findIndex(q => q.id === id); return i < 0 ? 98 : i; };
@@ -5747,6 +5778,7 @@ function profileBox(){ const lv = S.box.lv, cells = S.box.cells, L_ = D.levels[l
     } else b += '<p class="none">No rare species priority zone in the selected cells.</p>';
     b += '</div>'; }
 
+  if (S.q.id === 'comm') b = commBox(lv, cells) + b;
   b += S.q.id === 'wet' ? wetBox(lv, cells) + soilBox(lv, cells) : soilBox(lv, cells) + wetBox(lv, cells);
   b += geoBox(lv, cells) + tvBox(lv, cells) + tfBox(lv, cells) + wxBox(lv, cells) + dymBox(lv, cells) + fhrBox(lv, cells) + fcBox(lv, cells) + visBox(lv, cells);
   if (!huc){ b += featBox(lv, cells); b = S.q.id === 'rest' ? restBox(lv, cells) + b : b + restBox(lv, cells); }
