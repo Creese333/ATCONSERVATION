@@ -4306,7 +4306,7 @@ var MMST = null;
 const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, L:{W:792, H:612, k:1, name:'Letter', inch:[11, 8.5], dpi:[300, 300], wide:1}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200], wide:1}};
 const mmWide = () => !!MMT[MM.t].wide;
 /* basemaps for the page: each faded to a quiet paper tone unless Faded is off */
-const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery', 16], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
+const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus: NAIP and high resolution orthoimagery)', 19], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
 const MM = {t:'p', ramp:'map', turn:true, base:'osm', fade:'full', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{cells:true, num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
@@ -4453,7 +4453,14 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   while (z > 5){ const [x0, y0, x1, y1] = span(z); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 90) break; z--; }
   const [tx0, ty0, tx1, ty1] = span(z), key = [MM.base, MM.fade, z, tx0, ty0, tx1, ty1].join(','); if (MM.relief && MM.relief.key === key) return;
   const cv = document.createElement('canvas'); cv.width = (tx1 - tx0 + 1) * 256; cv.height = (ty1 - ty0 + 1) * 256; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, cv.width, cv.height);
-  const url = B[1](z), jobs = []; for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
+  /* imagery zoomed in: one picture of the page area at full resolution from USGS NAIP Plus (NAIP and high resolution orthoimagery,
+     6 inches to 1 meter); zoomed out, or if NAIP Plus does not answer, the cached USGS imagery tiles (to zoom 16) */
+  let naip = false;
+  if (MM.base === 'img' && z >= 13 && !(MM.naipFail && Date.now() - MM.naipFail < 3e5)){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
+    const u = `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${x0m.toFixed(1)},${y0m.toFixed(1)},${x1m.toFixed(1)},${y1m.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${cv.width},${cv.height}&format=jpg&compressionQuality=92&interpolation=RSP_BilinearInterpolation&f=image`;
+    try { const r = await fetch(u, {mode:'cors', credentials:'omit'}); const ct = r.headers.get('content-type') || ''; if (r.ok && /image/.test(ct)){ const im = await createImageBitmap(await r.blob()); g.drawImage(im, 0, 0, cv.width, cv.height); naip = true; } } catch (x){} if (!naip) MM.naipFail = Date.now(); }
+  if (MM.base === 'img' && !naip && z > 16){ MM.relief = null; MMBASE.img16 = MMBASE.img16 || Object.assign([], MMBASE.img, {3:16}); const keep = MMBASE.img; MMBASE.img = MMBASE.img16; try { await mmRelief(); } finally { MMBASE.img = keep; } return; }
+  const url = B[1](z), jobs = []; if (!naip) for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
     jobs.push(fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), {mode:'cors', credentials:'omit', referrer:location.href}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
   await Promise.all(jobs);
   /* tone: grays, a warm brown (sepia) or the basemap's own colours */
