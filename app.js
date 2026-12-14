@@ -2171,7 +2171,7 @@ const Q = [
   use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail Community Weather.',
   m:[{id:'cdist', label:'Distance to the A.T.', d:1, fn:(lv, c) => cdistVal(lv, c), showFn:v => cdistTxt(v), none:'No Trail Community in this cell',
       note:'Straight-line miles from the town center to the nearest point on the A.T., not road or walking distance.',
-      colorFn:v => CDC.find(k => v <= k[0])[1], legendFn:() => CDC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') + '<p class="sub">Straight-line distance from each Trail Community to the A.T. Communities just off the corridor are placed in the nearest cell.</p>'},
+      colorFn:v => CDC.find(k => v <= k[0])[1], legendFn:() => CDC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') + `<p class="sub">Straight-line distance from each Trail Community to the A.T. ${S.ext === 'huc' ? 'Each community is in the HUC10 watershed cell it sits in.' : 'Communities just off the corridor are placed in the nearest cell.'}</p>`},
      {id:'cwx', label:'Weather today', int:1, fn:(lv, c) => cwxVal(lv, c), showFn:v => v + '°F high today',
       get none(){ return !CWX || CWX.st === 'loading' && !CWX.d ? 'Loading today’s weather…' : !CWX.d ? 'Today’s weather could not be loaded' : 'No Trail Community in this cell'; },
       note:'Today’s high at each community, from the Open-Meteo forecast (the same source as Trail Community Weather). Live: refreshed every 30 minutes while the question is open.',
@@ -3217,7 +3217,7 @@ function featPts(){ const want = S.q && S.q.id === 'feat' && !S.m.find ? FEATPT[
    for soils and wetlands only. Those cells are in soils_wetlands_huc10.json beside this page and load the first time they are asked for.
    Switching swaps the grid and the soils data under the page, so the map, rankings, strip, selection and export all follow.
    Choosing another question, or searching for a species, switches back to the corridor. */
-const EXTFILE = SRC + 'data/soils_wetlands_huc10.json', EXT = {corr:null, huc:null}, EXTQ = ['soil','wet','rec','inv','bird','eff','phen','ffly','pest','fcond','pinv','cult','geo','wx','tvul','snd','vs'];
+const EXTFILE = SRC + 'data/soils_wetlands_huc10.json', EXT = {corr:null, huc:null}, EXTQ = ['soil','wet','rec','inv','bird','eff','phen','ffly','pest','fcond','pinv','cult','geo','wx','tvul','snd','vs','comm'];
 const SOILCATS = ['VULN_DOM','SOIL_SERIES','SOIL_TEXTURE','SOIL_ORDER','SOIL_DRAIN','SOIL_HSG','SOIL_FARM','SOIL_ECOSITE','SOIL_MAPUNIT','WET_DOM','WET_LDOM'];
 let extLoading = null;
 function extSnapshot(){ const cats = {}; SOILCATS.forEach(k => { if (D.cats[k]) cats[k] = D.cats[k]; });
@@ -3969,7 +3969,7 @@ document.addEventListener('keydown', e => { if (HOWK < 0) return; if (e.key === 
   addEventListener('resize', () => { const k = innerWidth + 'x' + innerHeight; if (k === howSz) return; howSz = k; if (HOWK >= 0) howDraw(); });
   /* once, on a first visit (not when a link opens a tour) */
   setTimeout(() => { let seen = 0; try { seen = store.get('howseen', 0); } catch (e) {} if (!seen && !/tour=/.test(location.hash) && !(typeof TOUR !== 'undefined' && TOUR.id)) howStart(); }, 2200); }
-const EXTHUCQ = new Set(['inv', 'pest', 'wx', 'ffly']);   /* questions that open on the HUC10 watershed cells */
+const EXTHUCQ = new Set(['inv', 'pest', 'wx', 'ffly', 'comm']);   /* questions that open on the HUC10 watershed cells */
 function side(){ const lv = dispLevel(), el = $('#side'), q = S.q;
   segSync();
   if (S.lastQ !== q.id){ S.lastQ = q.id; if (EXTHUCQ.has(q.id)){ if (S.ext !== 'huc'){ S.extAuto = true; setTimeout(() => setExt('huc'), 0); } } else if (S.extAuto){ S.extAuto = false; if (S.ext === 'huc') setTimeout(() => setExt('corr'), 0); } } el.style.minHeight = S.keepH && S.keepH.q === q.id ? S.keepH.h + 'px' : '';
