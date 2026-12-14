@@ -4451,14 +4451,21 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   const G = mmGeo(), vb = G.vb, zt0 = Math.min(B[3], Math.max(5, 10 + Math.ceil(Math.log2(Math.max(.01, G.s / .5)))));
   let z = zt0; const span = zz => { const [ax, ay] = mmMerc(vb[2], vb[1], zz), [bx, by] = mmMerc(vb[3], vb[0], zz); return [Math.floor(ax / 256), Math.floor(ay / 256), Math.floor(bx / 256), Math.floor(by / 256)]; };
   while (z > 5){ const [x0, y0, x1, y1] = span(z); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 90) break; z--; }
-  const [tx0, ty0, tx1, ty1] = span(z), key = [MM.base, MM.fade, z, tx0, ty0, tx1, ty1].join(','); if (MM.relief && MM.relief.key === key) return;
+  const [tx0, ty0, tx1, ty1] = span(z), key = [MM.base, MM.fade, MM.t, z, tx0, ty0, tx1, ty1].join(','); if (MM.relief && MM.relief.key === key) return;
   const cv = document.createElement('canvas'); cv.width = (tx1 - tx0 + 1) * 256; cv.height = (ty1 - ty0 + 1) * 256; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, cv.width, cv.height);
   /* imagery zoomed in: one picture of the page area at full resolution from USGS NAIP Plus (NAIP and high resolution orthoimagery,
      6 inches to 1 meter); zoomed out, or if NAIP Plus does not answer, the cached USGS imagery tiles (to zoom 16) */
   let naip = false;
   if (MM.base === 'img' && z >= 13 && !(MM.naipFail && Date.now() - MM.naipFail < 3e5)){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
-    const u = `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${x0m.toFixed(1)},${y0m.toFixed(1)},${x1m.toFixed(1)},${y1m.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${cv.width},${cv.height}&format=jpg&compressionQuality=92&interpolation=RSP_BilinearInterpolation&f=image`;
-    try { const r = await fetch(u, {mode:'cors', credentials:'omit'}); const ct = r.headers.get('content-type') || ''; if (r.ok && /image/.test(ct)){ const im = await createImageBitmap(await r.blob()); g.drawImage(im, 0, 0, cv.width, cv.height); naip = true; } } catch (x){} if (!naip) MM.naipFail = Date.now(); }
+    /* as many pixels as the printed page needs (its dpi), never finer than the imagery itself (about 15 cm), at most 4,096 a side
+       and 16 million in all (the largest picture a phone will hold) */
+    const lat = (vb[0] + vb[1]) / 2 * Math.PI / 180, gres = res * Math.cos(lat), t = MMT[MM.t], dpi = t.dpi[VW() <= 860 ? 1 : 0];
+    let f = Math.min(gres / .15, (G.ptPerMile * dpi / 72) * gres / 1609.34); f = Math.max(1, f);
+    f = Math.min(f, 4096 / cv.width, 4096 / cv.height, Math.sqrt(16e6 / (cv.width * cv.height)));
+    const W2 = Math.max(cv.width, Math.round(cv.width * f)), H2 = Math.max(cv.height, Math.round(cv.height * f));
+    const u = `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${x0m.toFixed(1)},${y0m.toFixed(1)},${x1m.toFixed(1)},${y1m.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${W2},${H2}&format=jpg&compressionQuality=94&interpolation=RSP_CubicConvolution&f=image`;
+    try { const r = await fetch(u, {mode:'cors', credentials:'omit'}); const ct = r.headers.get('content-type') || ''; if (r.ok && /image/.test(ct)){ const im = await createImageBitmap(await r.blob());
+      cv.width = W2; cv.height = H2; g.drawImage(im, 0, 0, W2, H2); naip = true; } } catch (x){} if (!naip) MM.naipFail = Date.now(); }
   if (MM.base === 'img' && !naip && z > 16){ MM.relief = null; MMBASE.img16 = MMBASE.img16 || Object.assign([], MMBASE.img, {3:16}); const keep = MMBASE.img; MMBASE.img = MMBASE.img16; try { await mmRelief(); } finally { MMBASE.img = keep; } return; }
   const url = B[1](z), jobs = []; if (!naip) for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
     jobs.push(fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), {mode:'cors', credentials:'omit', referrer:location.href}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
@@ -4470,8 +4477,8 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   if (MM.fade !== 'full'){ g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
     if (MM.fade === 'brown'){ g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(150,112,66,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
     g.globalCompositeOperation = 'source-over'; g.fillStyle = MM.fade === 'brown' ? `rgba(244,236,222,${wash * .9})` : `rgba(243,241,236,${wash})`; g.fillRect(0, 0, cv.width, cv.height); }
-  let u = ''; try { u = cv.toDataURL('image/jpeg', .84); } catch (x){ u = ''; }
-  MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:cv.width, h:cv.height}; }
+  let u = ''; try { u = cv.toDataURL('image/jpeg', MM.base === 'img' ? .92 : .84); } catch (x){ u = ''; }
+  MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:(tx1 - tx0 + 1) * 256, h:(ty1 - ty0 + 1) * 256}; }
 function mmReliefSoon(){ clearTimeout(MMRT); MMRT = setTimeout(() => mmRelief().then(mmDraw), 350); if (MM.lay.has('sidetrails') || MM.lay.has('lands')) mmLayersSoon(); }
 /* places to name: names people know. Trail landmarks (the elevation chart's), A.T. trail towns and nearby cities, and the
    summits the trail crosses, looked up by name in the USGS place names for their positions; never the small hamlets that
@@ -4520,7 +4527,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
   if (G.d3){ h += `</g><image href="${G.img.url}" x="${G.img.x.toFixed(1)}" y="${G.img.y.toFixed(1)}" width="${G.img.w.toFixed(1)}" height="${G.img.h.toFixed(1)}" preserveAspectRatio="none"/><g>`; }
-  const R = MM.relief; if (!G.d3 && MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' ? 1 : .9}"/>`; }
+  const R = MM.relief; if (!G.d3 && MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' || MM.base === 'img' ? 1 : .9}"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
   if (!G.d3 && on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
   if (!G.d3 && on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
@@ -4612,7 +4619,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
   /* a small panel of its own behind the scale bar and credits */
   let bw0 = crl.length ? 110 * k : 0; h += '@@BPANEL@@';
   if (G.d3) h += `<text x="${bx}" y="${by}" font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#5E5A52">${esc('3D view, tilted ' + Math.round(map.ml.getPitch()) + '°. Distances vary across the page.')}</text>`;
-  if (on.scale && !G.d3){ const steps = [100/5280, 250/5280, 500/5280, 1000/5280, 2000/5280, .5, 1, 2, 5, 10, 20, 50, 100, 200], fit = mmWide() ? W * .975 - bx - 62 * k : 140 * k, mi = [...steps].reverse().find(x => x * G.ptPerMile <= fit) || steps[0], len = mi * G.ptPerMile, ft = mi < .4, sv = x => ft ? fmt(Math.round(x * 5280), 0) : x;
+  if (on.scale && !G.d3){ const steps = [10/5280, 25/5280, 50/5280, 100/5280, 250/5280, 500/5280, 1000/5280, 2000/5280, .5, 1, 2, 5, 10, 20, 50, 100, 200], fit = mmWide() ? W * .975 - bx - 62 * k : 140 * k, mi = [...steps].reverse().find(x => x * G.ptPerMile <= fit) || Math.max(2, Math.floor(fit / G.ptPerMile * 5280 / 2) * 2) / 5280, len = mi * G.ptPerMile, ft = mi < .4, sv = x => ft ? fmt(Math.round(x * 5280), 0) : x;
     h += `<g font-family="Atkinson Hyperlegible Next" font-size="${7 * k}" fill="#3F3C37"><path d="M${bx},${by}h${len}M${bx},${by - 4 * k}v${4 * k}M${bx + len / 2},${by - 3 * k}v${3 * k}M${bx + len},${by - 4 * k}v${4 * k}" stroke="#3F3C37" stroke-width="${.9 * k}" fill="none"/>
       <text x="${bx}" y="${by - 6 * k}" text-anchor="middle">0</text><text x="${bx + len / 2}" y="${by - 6 * k}" text-anchor="middle">${sv(mi / 2)}</text><text x="${bx + len}" y="${by - 6 * k}" text-anchor="middle">${sv(mi)}</text><text x="${bx + len + 5 * k}" y="${by + 2.4 * k}">${ft ? 'feet' : mi === 1 ? 'mile' : 'miles'}</text></g>`;
     bw0 = Math.max(bw0, len + 46 * k + 11 * k);
