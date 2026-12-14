@@ -147,8 +147,8 @@ const sharp = (svc, interp, q) => ({tiles:[svc + '?bbox={bbox-epsg-3857}&bboxSR=
 /* the USGS cartographic overlays (roads, place names): see-through pictures drawn on request for each 512 px tile */
 const CARTO = 'https://carto.nationalmap.gov/arcgis/rest/services/';
 const CARTOA = 'Roads and names: <a href="https://carto.nationalmap.gov/arcgis/rest/services" target="_blank" rel="noopener">USGS The National Map</a>';
-const over = svc => ({tiles:[CARTO + svc + '/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=' + Math.round(512 * DPR) + ',' + Math.round(512 * DPR) +
-  '&dpi=' + Math.round(96 * DPR) + '&format=png32&transparent=true&f=image'], tileSize:512, maxzoom:19});
+const over = (svc, show) => ({tiles:[CARTO + svc + '/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=' + Math.round(512 * DPR) + ',' + Math.round(512 * DPR) +
+  '&dpi=' + Math.round(96 * DPR) + '&layers=show:' + show + '&format=png32&transparent=true&f=image'], tileSize:512, maxzoom:19});
 /* [key, name, dark?, layers]: each layer is [source spec, attribution, {minzoom (app.js zoom), paint}] */
 const UNDER = {spec:tnm('USGSImageryOnly'), id:'imgunder'}, UNDER14 = {spec:tnm('USGSImageryOnly', 14), id:'imgunder14'};
 /* an imagery basemap: the cached USGS imagery tiles underneath (zoom 14 and stretched when there is no signal: those are the
@@ -162,7 +162,10 @@ const BASEDEF = [
   /* imagery with roads and names: the highest-resolution imagery with USGS's roads (transportation) and place names (geographic names)
      drawn on top, each a see-through picture the map service draws for every tile; this replaces USGS Imagery Topo, retired 16 Nov 2026 */
   ['imgtopo', 'USGS imagery with roads and names', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), NAIPPA, 15).concat([
-    [over('transportation'), CARTOA, {online:1}], [over('geonames'), CARTOA, {online:1}]])],
+    /* like a printed topo map: nothing over the imagery zoomed out; incorporated towns from zoom 9, roads (the large and medium-scale
+       road layers) from 10, and smaller places and landforms (summits, gaps) from 13 */
+    [over('geonames', '1'), CARTOA, {online:1, minzoom:9}], [over('transportation', '13'), CARTOA, {online:1, minzoom:10}],
+    [over('geonames', '3,5'), CARTOA, {online:1, minzoom:13}]])],
   ['relief', 'USGS shaded relief', 0, [[tnm('USGSShadedReliefOnly'), ATTR]]],
   ['otm', 'OpenTopoMap', 0, [[{tiles:['a', 'b', 'c'].map(s => 'https://' + s + '.tile.opentopomap.org/{z}/{x}/{y}.png'), maxzoom:17},
     'Map data: ' + OSMA + ', SRTM. Style: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)']]]
