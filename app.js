@@ -4312,7 +4312,7 @@ var MMST = null;
 const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, L:{W:792, H:612, k:1, name:'Letter', inch:[11, 8.5], dpi:[300, 300], wide:1}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200], wide:1}};
 const mmWide = () => !!MMT[MM.t].wide;
 /* basemaps for the page: each faded to a quiet paper tone unless Faded is off */
-const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], imgtopo:['Imagery with roads and names', z => TNMURL + 'USGSImageryTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus: NAIP and high resolution orthoimagery)', 19], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
+const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], imgtopo:['Imagery with roads and names', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus), transportation and geographic names', 19], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus: NAIP and high resolution orthoimagery)', 19], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
 const MM = {t:'p', ramp:'map', turn:true, base:'osm', fade:'full', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{cells:true, num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
@@ -4461,8 +4461,8 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   const cv = document.createElement('canvas'); cv.width = (tx1 - tx0 + 1) * 256; cv.height = (ty1 - ty0 + 1) * 256; const g = cv.getContext('2d'); g.fillStyle = '#F3F1EC'; g.fillRect(0, 0, cv.width, cv.height);
   /* imagery zoomed in: one picture of the page area at full resolution from USGS NAIP Plus (NAIP and high resolution orthoimagery,
      6 inches to 1 meter); zoomed out, or if NAIP Plus does not answer, the cached USGS imagery tiles (to zoom 16) */
-  let naip = false;
-  if (MM.base === 'img' && z >= 13 && !(MM.naipFail && Date.now() - MM.naipFail < 3e5)){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
+  let naip = false; const IMG = MM.base === 'img' || MM.base === 'imgtopo';
+  if (IMG && z >= 13 && !(MM.naipFail && Date.now() - MM.naipFail < 3e5)){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
     /* as many pixels as the printed page needs (its dpi), never finer than the imagery itself (about 15 cm), at most 4,096 a side
        and 16 million in all (the largest picture a phone will hold) */
     const lat = (vb[0] + vb[1]) / 2 * Math.PI / 180, gres = res * Math.cos(lat), t = MMT[MM.t], dpi = t.dpi[VW() <= 860 ? 1 : 0];
@@ -4472,7 +4472,7 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
     const u = `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${x0m.toFixed(1)},${y0m.toFixed(1)},${x1m.toFixed(1)},${y1m.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${W2},${H2}&format=jpg&compressionQuality=94&interpolation=RSP_CubicConvolution&f=image`;
     try { const r = await fetch(u, {mode:'cors', credentials:'omit'}); const ct = r.headers.get('content-type') || ''; if (r.ok && /image/.test(ct)){ const im = await createImageBitmap(await r.blob());
       cv.width = W2; cv.height = H2; g.drawImage(im, 0, 0, W2, H2); naip = true; } } catch (x){} if (!naip) MM.naipFail = Date.now(); }
-  if (MM.base === 'img' && !naip && z > 16){ MM.relief = null; MMBASE.img16 = MMBASE.img16 || Object.assign([], MMBASE.img, {3:16}); const keep = MMBASE.img; MMBASE.img = MMBASE.img16; try { await mmRelief(); } finally { MMBASE.img = keep; } return; }
+  if (IMG && !naip && z > 16){ MM.relief = null; const k0 = MM.base, keep = MMBASE[k0]; MMBASE[k0] = Object.assign([], keep, {3:16}); try { await mmRelief(); } finally { MMBASE[k0] = keep; } return; }
   const url = B[1](z), jobs = []; if (!naip) for (let x = tx0; x <= tx1; x++) for (let y = ty0; y <= ty1; y++){
     jobs.push(fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), {mode:'cors', credentials:'omit', referrer:location.href}).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(im => { if (im) g.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); }).catch(() => {})); }
   await Promise.all(jobs);
@@ -4483,6 +4483,13 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   if (MM.fade !== 'full'){ g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
     if (MM.fade === 'brown'){ g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(150,112,66,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
     g.globalCompositeOperation = 'source-over'; g.fillStyle = MM.fade === 'brown' ? `rgba(244,236,222,${wash * .9})` : `rgba(243,241,236,${wash})`; g.fillRect(0, 0, cv.width, cv.height); }
+  /* imagery with roads and names: USGS's own roads (transportation) and place names (geographic names) drawn over the imagery,
+     after the tone so they stay crisp; the retired USGS Imagery Topo base map used to carry both */
+  if (MM.base === 'imgtopo'){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
+    const f = cv.width / ((tx1 - tx0 + 1) * 256), bb = [x0m, y0m, x1m, y1m].map(v => v.toFixed(1)).join(',');
+    const ims = await Promise.all(['transportation', 'geonames'].map(svc => fetch(`https://carto.nationalmap.gov/arcgis/rest/services/${svc}/MapServer/export?bbox=${bb}&bboxSR=3857&imageSR=3857&size=${cv.width},${cv.height}&dpi=${Math.round(96 * f)}&format=png32&transparent=true&f=image`, {mode:'cors', credentials:'omit'})
+      .then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null).then(b => b && createImageBitmap(b)).catch(() => null)));
+    ims.forEach(im => { if (im) g.drawImage(im, 0, 0, cv.width, cv.height); }); }
   let u = ''; try { u = cv.toDataURL('image/jpeg', MM.base === 'img' || MM.base === 'imgtopo' ? .92 : .84); } catch (x){ u = ''; }
   MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:(tx1 - tx0 + 1) * 256, h:(ty1 - ty0 + 1) * 256}; }
 function mmReliefSoon(){ clearTimeout(MMRT); MMRT = setTimeout(() => mmRelief().then(mmDraw), 350); if (MM.lay.has('sidetrails') || MM.lay.has('lands')) mmLayersSoon(); }

@@ -73,9 +73,9 @@ const G = {
    MapLibre only hears about a tile once it has arrived or every try has failed. A tile that still failed is noted and
    asked for again with map.refreshTiles a while later (and when the connection comes back), so holes close themselves.
    Tiles MapLibre no longer needs (the map moved on) are cancelled through the abort signal and give up their slot. */
-const TILEMAX = {'basemap.nationalmap.gov':10, 'imagery.nationalmap.gov':4}, TILETRY = 4, TILEWAIT = 25000;
+const TILEMAX = {'basemap.nationalmap.gov':10, 'imagery.nationalmap.gov':4, 'carto.nationalmap.gov':4}, TILETRY = 4, TILEWAIT = 25000;
 /* services that are slow and are asked only once the map stops moving (the sharp imagery the image service draws on request) */
-const IDLEHOST = {'imagery.nationalmap.gov':1};
+const IDLEHOST = {'imagery.nationalmap.gov':1, 'carto.nationalmap.gov':1};
 const Q = {};
 const queue = host => Q[host] || (Q[host] = {n:0, wait:[], max:TILEMAX[host] || 8});
 function pump(q){ while (q.n < q.max && q.wait.length){ const w = q.wait.shift(); if (w.dead) continue; q.n++; w.go(); } }
@@ -144,6 +144,11 @@ const tnm = (svc, max) => ({tiles:[TNM + svc + '/MapServer/tile/{z}/{y}/{x}'], m
 /* the sharp picture the USGS image service draws for each 512 px tile, from zoom naipFrom in */
 const sharp = (svc, interp, q) => ({tiles:[svc + '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=' + Math.round(512 * DPR) + ',' + Math.round(512 * DPR) +
   '&format=jpg&compressionQuality=' + q + '&interpolation=' + interp + '&f=image'], tileSize:512, maxzoom:17});
+/* the USGS cartographic overlays (roads, place names): see-through pictures drawn on request for each 512 px tile */
+const CARTO = 'https://carto.nationalmap.gov/arcgis/rest/services/';
+const CARTOA = 'Roads and names: <a href="https://carto.nationalmap.gov/arcgis/rest/services" target="_blank" rel="noopener">USGS The National Map</a>';
+const over = svc => ({tiles:[CARTO + svc + '/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=' + Math.round(512 * DPR) + ',' + Math.round(512 * DPR) +
+  '&dpi=' + Math.round(96 * DPR) + '&format=png32&transparent=true&f=image'], tileSize:512, maxzoom:19});
 /* [key, name, dark?, layers]: each layer is [source spec, attribution, {minzoom (app.js zoom), paint}] */
 const UNDER = {spec:tnm('USGSImageryOnly'), id:'imgunder'}, UNDER14 = {spec:tnm('USGSImageryOnly', 14), id:'imgunder14'};
 /* an imagery basemap: the cached USGS imagery tiles underneath (zoom 14 and stretched when there is no signal: those are the
@@ -154,8 +159,10 @@ const BASEDEF = [
   ['hires', 'USGS imagery, highest resolution', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), NAIPPA, 15)],
   ['naip', 'NAIP aerial (USDA)', 1, imgParts(sharp(NAIPX, 'RSP_BilinearInterpolation', 92), NAIPA, 16)],
   ['img', 'USGS imagery', 1, imgParts(sharp(NAIPX, 'RSP_BilinearInterpolation', 92), ATTR, 17)],
-  /* USGS Imagery Topo: the imagery with US Topo roads, boundaries, labels and place names, cached to zoom 16 and stretched past it */
-  ['imgtopo', 'USGS imagery with roads and names', 1, [[tnm('USGSImageryTopo'), ATTR + ' imagery topo']]],
+  /* imagery with roads and names: the highest-resolution imagery with USGS's roads (transportation) and place names (geographic names)
+     drawn on top, each a see-through picture the map service draws for every tile; this replaces USGS Imagery Topo, retired 16 Nov 2026 */
+  ['imgtopo', 'USGS imagery with roads and names', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), NAIPPA, 15).concat([
+    [over('transportation'), CARTOA, {online:1}], [over('geonames'), CARTOA, {online:1}]])],
   ['relief', 'USGS shaded relief', 0, [[tnm('USGSShadedReliefOnly'), ATTR]]],
   ['otm', 'OpenTopoMap', 0, [[{tiles:['a', 'b', 'c'].map(s => 'https://' + s + '.tile.opentopomap.org/{z}/{x}/{y}.png'), maxzoom:17},
     'Map data: ' + OSMA + ', SRTM. Style: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)']]]
