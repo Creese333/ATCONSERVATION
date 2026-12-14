@@ -3868,7 +3868,13 @@ function ptabSet(k){ PTAB = PTAB === k ? '' : k; stackSync(); const q = $('#side
 /* phones: the Map layers list stops at the bottom of the map, so it never runs over the question line */
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#layerstog')) setTimeout(() => { const pn = $('#layerspanel'); if (!pn || pn.hidden) return; if (!document.body.classList.contains('stackui')){ pn.style.maxHeight = ''; return; } pn.style.maxHeight = Math.max(160, $('#mapwrap').getBoundingClientRect().bottom - pn.getBoundingClientRect().top - 8) + 'px'; }, 0); });
 /* installable web app: the service worker keeps the last copy for use without signal; Install shows only where the browser offers it */
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) addEventListener('load', () => {
+  /* a new release: the new service worker takes over once it has saved the new files, and the page reloads once to show them
+     (not on the very first visit, and not while a map is being made or saved) */
+  const had = !!navigator.serviceWorker.controller; let done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = true;
+    const go = () => { if (document.body.classList.contains('mmon')) return setTimeout(go, 15000); location.reload(); }; go(); });
+  navigator.serviceWorker.register('sw.js').then(reg => { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => {}); });
 { let ip = null; const ib = $('#installbtn'); addEventListener('beforeinstallprompt', e => { e.preventDefault(); ip = e; if (ib) ib.hidden = false; });
   addEventListener('appinstalled', () => { ip = null; if (ib) ib.hidden = true; });
   if (ib) ib.onclick = async () => { if (!ip) return; ip.prompt(); try { await ip.userChoice; } catch (e) {} ip = null; ib.hidden = true; }; }
