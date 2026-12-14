@@ -1272,7 +1272,7 @@ const wxM = (o) => Object.assign(o, {colorFn(v, lv){ return wxCol(this, v, lv); 
 /* Trail Communities in the selected cells, or the nearest one, with its weather page */
 function commBox(lv, cells){ const m = commCells(lv), ix = [...new Set(cells.flatMap(c => m.get(c) || []))];
   let b = `<div class="sec" style="--hue:${HUE.comm}"><h3>Trail Communities</h3>`;
-  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}${cwxRow(COMMS.indexOf(t))}${commMore(COMMS.indexOf(t))}<a href="${commUrl(t)}" target="_blank" rel="noopener">48-hour forecast: Trail community weather ↗</a></div>`;
+  const row = (t, extra) => `<div class="commrow"><b>${esc(t.name)}, ${t.st}</b>${extra || ''}${cwxRow(COMMS.indexOf(t))}${commMore(COMMS.indexOf(t))}<a href="${commUrl(t)}" target="_blank" rel="noopener">48-hour forecast: Trail Community Weather ↗</a></div>`;
   if (ix.length) b += ix.map(i => row(COMMS[i])).join('');
   else { const p = D.levels[lv].c[cells[0]], dd = t => Math.hypot((p[0] - t.lat) * 69.1, (p[1] - t.lon) * 69.1 * Math.cos(p[0] * Math.PI / 180)), t = COMMS.slice().sort((a, b2) => dd(a) - dd(b2))[0];
     b += `<p class="none">No Trail Community in ${cells.length > 1 ? 'the selected cells' : 'this cell'}. The nearest:</p>` + row(t, `<span>about ${fmt(Math.round(dd(t)), 0)} miles away</span>`); }
@@ -2168,13 +2168,13 @@ const Q = [
      {id:'fac', label:'Trail facilities', f:'N_FAC', int:1, hollow0:1, none:'None in this cell', noun:['facility','facilities'], note:'Shelters, campsites, privies, parking areas, bridges, buildings, dams and tunnels.'},
      {id:'atmi', label:'A.T. miles', f:'AT_MI', d:1, hollow0:1, none:'None in this cell', showFn:v => fmt(v, 1) + ' mi'}]},
  {id:'comm', th:'feat', hue:HUE.comm, ramp:'feat', title:'What’s going on in our Trail Communities?',
-  use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail community weather.',
+  use:'The towns and counties along the A.T. in the A.T. Communities program, as listed at appalachiantrail.com. Each one is marked on the map; tap one to see it in the side panel, with a link to its Trail Community Weather.',
   m:[{id:'cdist', label:'Distance to the A.T.', d:1, fn:(lv, c) => cdistVal(lv, c), showFn:v => cdistTxt(v), none:'No Trail Community in this cell',
       note:'Straight-line miles from the town center to the nearest point on the A.T., not road or walking distance.',
       colorFn:v => CDC.find(k => v <= k[0])[1], legendFn:() => CDC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') + '<p class="sub">Straight-line distance from each Trail Community to the A.T. Communities just off the corridor are placed in the nearest cell.</p>'},
      {id:'cwx', label:'Weather today', int:1, fn:(lv, c) => cwxVal(lv, c), showFn:v => v + '°F high today',
       get none(){ return !CWX || CWX.st === 'loading' && !CWX.d ? 'Loading today’s weather…' : !CWX.d ? 'Today’s weather could not be loaded' : 'No Trail Community in this cell'; },
-      note:'Today’s high at each community, from the Open-Meteo forecast (the same source as Trail community weather). Live: refreshed every 30 minutes while the question is open.',
+      note:'Today’s high at each community, from the Open-Meteo forecast (the same source as Trail Community Weather). Live: refreshed every 30 minutes while the question is open.',
       colorFn:v => CWXC.find(k => v <= k[0])[1],
       legendFn:() => CWXC.map(k => `<div class="row"><i style="background:${k[1]}"></i><span>${k[2]}</span></div>`).join('') +
         `<p class="sub">Today’s high at each Trail Community. ${CWX && CWX.t ? 'Updated ' + cwxAgo(CWX.t) + '.' : CWX && CWX.st === 'error' ? 'The forecast could not be loaded.' : 'Loading…'}</p>`},
