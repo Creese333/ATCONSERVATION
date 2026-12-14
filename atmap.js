@@ -154,6 +154,8 @@ const BASEDEF = [
   ['hires', 'USGS imagery, highest resolution', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), NAIPPA, 15)],
   ['naip', 'NAIP aerial (USDA)', 1, imgParts(sharp(NAIPX, 'RSP_BilinearInterpolation', 92), NAIPA, 16)],
   ['img', 'USGS imagery', 1, imgParts(sharp(NAIPX, 'RSP_BilinearInterpolation', 92), ATTR, 17)],
+  /* USGS Imagery Topo: the imagery with US Topo roads, boundaries, labels and place names, cached to zoom 16 and stretched past it */
+  ['imgtopo', 'USGS imagery with roads and names', 1, [[tnm('USGSImageryTopo'), ATTR + ' imagery topo']]],
   ['relief', 'USGS shaded relief', 0, [[tnm('USGSShadedReliefOnly'), ATTR]]],
   ['otm', 'OpenTopoMap', 0, [[{tiles:['a', 'b', 'c'].map(s => 'https://' + s + '.tile.opentopomap.org/{z}/{x}/{y}.png'), maxzoom:17},
     'Map data: ' + OSMA + ', SRTM. Style: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)']]]

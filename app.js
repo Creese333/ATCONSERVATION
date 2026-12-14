@@ -4306,7 +4306,7 @@ var MMST = null;
 const MMT = {p:{W:612, H:792, k:1, name:'Letter', inch:[8.5, 11], dpi:[300, 300]}, L:{W:792, H:612, k:1, name:'Letter', inch:[11, 8.5], dpi:[300, 300], wide:1}, l:{W:1224, H:792, k:1.25, name:'11×17', inch:[17, 11], dpi:[300, 200], wide:1}};
 const mmWide = () => !!MMT[MM.t].wide;
 /* basemaps for the page: each faded to a quiet paper tone unless Faded is off */
-const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus: NAIP and high resolution orthoimagery)', 19], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
+const MMBASE = {relief:['USGS shaded relief', z => TNMURL + 'USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map shaded relief', 16], topo:['USGS topo', z => TNMURL + 'USGSTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map topo', 16], imgtopo:['Imagery with roads and names', z => TNMURL + 'USGSImageryTopo/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery topo', 16], img:['Imagery', z => TNMURL + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'Basemap: USGS The National Map imagery (NAIP Plus: NAIP and high resolution orthoimagery)', 19], osm:['OpenStreetMap', z => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Basemap © OpenStreetMap contributors', 18], none:['None', null, '', 0]};
 const MMRAMP = {sage:['#E6E8D6', '#C2C9AA', '#8E9A73', '#55623C', '#1E2717'], brown:['#F2E7D3', '#DEC095', '#BA8B55', '#7E5428', '#3B240E'],
   blue:['#E3ECF2', '#B4CDDC', '#7CA3BC', '#3F6E8C', '#14324A'], gray:['#EDEDEA', '#C9C9C5', '#9A9A95', '#5E5E5A', '#1E1E1C'], map:null};
 const MM = {t:'p', ramp:'map', turn:true, base:'osm', fade:'full', lay:new Set(), lf:{}, op:.7, view:{z:1, dx:0, dy:0}, on:{cells:true, num:true, glow:true, trail:true, towns:true, loc:true, scale:true, lab:false}, notes:[], placing:false, data:null, relief:null, fonts:null};
@@ -4477,7 +4477,7 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   if (MM.fade !== 'full'){ g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
     if (MM.fade === 'brown'){ g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(150,112,66,.55)'; g.fillRect(0, 0, cv.width, cv.height); }
     g.globalCompositeOperation = 'source-over'; g.fillStyle = MM.fade === 'brown' ? `rgba(244,236,222,${wash * .9})` : `rgba(243,241,236,${wash})`; g.fillRect(0, 0, cv.width, cv.height); }
-  let u = ''; try { u = cv.toDataURL('image/jpeg', MM.base === 'img' ? .92 : .84); } catch (x){ u = ''; }
+  let u = ''; try { u = cv.toDataURL('image/jpeg', MM.base === 'img' || MM.base === 'imgtopo' ? .92 : .84); } catch (x){ u = ''; }
   MM.relief = {key, url:u, z, x:tx0 * 256, y:ty0 * 256, w:(tx1 - tx0 + 1) * 256, h:(ty1 - ty0 + 1) * 256}; }
 function mmReliefSoon(){ clearTimeout(MMRT); MMRT = setTimeout(() => mmRelief().then(mmDraw), 350); if (MM.lay.has('sidetrails') || MM.lay.has('lands')) mmLayersSoon(); }
 /* places to name: names people know. Trail landmarks (the elevation chart's), A.T. trail towns and nearby cities, and the
@@ -4527,7 +4527,7 @@ function mmSVG(forExport){ const d = MM.data, G = mmGeo(), {W, H, k} = G, on = M
     <marker id="mmarw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A4A46"/></marker><clipPath id="mmclip"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   h += `<rect width="${W}" height="${H}" fill="#F3F1EC"/><g clip-path="url(#mmclip)"><g transform="matrix(${M})">`;
   if (G.d3){ h += `</g><image href="${G.img.url}" x="${G.img.x.toFixed(1)}" y="${G.img.y.toFixed(1)}" width="${G.img.w.toFixed(1)}" height="${G.img.h.toFixed(1)}" preserveAspectRatio="none"/><g>`; }
-  const R = MM.relief; if (!G.d3 && MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${MM.base === 'relief' || MM.base === 'img' ? 1 : .9}"/>`; }
+  const R = MM.relief; if (!G.d3 && MM.base !== 'none' && R && R.url){ const f = 2 ** (z - R.z); h += `<image href="${R.url}" x="${R.x * f}" y="${R.y * f}" width="${R.w * f}" height="${R.h * f}" preserveAspectRatio="none" opacity="${['relief', 'img', 'imgtopo'].includes(MM.base) ? 1 : .9}"/>`; }
   const path = x => 'M' + x.p.map(([lo, la]) => F(lo, la)).join('L') + 'Z';
   if (!G.d3 && on.cells && on.glow) h += `<g filter="url(#mmblur)" opacity="${(.5 * MM.op).toFixed(2)}">${d.cells.map(x => `<path d="${path(x)}" fill="#2B3324" stroke="#2B3324" stroke-width="${(4 * k / G.s).toFixed(3)}"/>`).join('')}</g>`;
   if (!G.d3 && on.cells) h += `<g opacity="${MM.op}">` + d.cells.map(x => `<path d="${path(x)}" fill="${cols[x.k] || '#999'}" stroke="#F3F1EC" stroke-width="${(.7 * k / G.s).toFixed(3)}"/>`).join('') + '</g>';
