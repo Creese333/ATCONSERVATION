@@ -4515,9 +4515,8 @@ function mmPlaceList(){ if (MMPL || !PLACES || PLACES.st !== 'done') return MMPL
   for (const x of PLACES.items){ const st = ST[x.s] || x.s, key = (x.n + '|' + st).toLowerCase(), tier = want.get(key); if (!tier || got.has(key)) continue;
     const k = (x.k || '').toLowerCase(); if (tier === 'summit' ? k !== 'summit' : !(k === 'populated place' || k === 'civil' || k === 'census')) continue; got.add(key); out.push({n:x.n, la:x.la, lo:x.lo, tier, pop:0}); }
   MMCITY.forEach(([n, pop, la, lo]) => out.push({n, la, lo, tier:'city', pop}));
-  /* the elevation chart's landmarks that are not towns or summits (Shenandoah, Grayson Highlands, rivers...), placed on the trail at their mile */
-  const H_ = D.levels.hex; ELEVMARKS.forEach(([fm, name, kind]) => { if (kind !== 'f' && kind !== 'r') return; const mi = fm * ELEVK(); let best = -1, bd = 1e9;
-    for (let c = 0; c < H_.mi.length; c++){ const dd = Math.abs(H_.mi[c] - mi); if (dd < bd){ bd = dd; best = c; } } if (best >= 0) out.push({n:name, la:H_.c[best][0], lo:H_.c[best][1], tier:'mark'}); });
+  /* the elevation chart's landmarks that are not towns or summits (Shenandoah, Grayson Highlands, rivers...), at their own coordinates */
+  ELEVMARKS.forEach(([, name, kind, , , la, lo]) => { if (kind === 'f' || kind === 'r') out.push({n:name, la, lo, tier:'mark'}); });
   MMPL = out; return out; }
 function mmPlaces(G){ const L = mmPlaceList(); if (!L) return []; const out = [], min = 34 * G.k, ppm = G.ptPerMile;
   /* by scale: zoomed out, cities and trail landmarks; then trail towns; closest in, summits too */
@@ -4796,7 +4795,9 @@ const LMKIND = {s:'Summit', p:'Town', f:'Landmark', r:'River'};
 let TRACTQ = '', TRACTRES = [], tractT = 0, tractLayer = null, tractT2 = 0, TRACTOV = null;
 const tractOv = () => TRACTOV || (TRACTOV = new G.Overlay(map, 'tract', 'feat', [{type:'line', paint:{'line-color':'#FFC233', 'line-width':3}}]));
 const fscore = (s, q) => s.startsWith(q) ? 0 : (s.includes(' ' + q) || s.includes('-' + q) || s.includes('(' + q)) ? 1 : s.includes(q) ? 2 : -1;
-const nearMile = (la, lo) => { const c = phCell('cog', la, lo); return c < 0 ? null : D.levels.cog.mi[c]; };
+/* the smallest cell that contains a point, as [size, index], or null outside the grid: never the nearest cell */
+const cellOf = (la, lo) => { for (const lv of ['hex', 'cog', 'wheel']){ const c = phCell(lv, la, lo); if (c >= 0) return [lv, c]; } return null; };
+const nearMile = (la, lo) => { const h = cellOf(la, lo); return h ? D.levels[h[0]].mi[h[1]] : null; };
 function findAll(q){ const G = {spp:[], place:[], feat:[], hist:[], tract:[], where:[]};
   /* species and vegetation types, as before */
   const sp = []; findIndex().forEach(e => { const c = e.lc, s = e.ls; let sc = -1;
@@ -4805,8 +4806,8 @@ function findAll(q){ const G = {spp:[], place:[], feat:[], hist:[], tract:[], wh
   sp.sort((a, b) => a[0] - b[0] || a[1] - b[1]); G.spp = sp.slice(0, 8).map(x => ({g:'spp', e:x[2]}));
   /* landmarks (on the elevation profile, so they have a trail mile) and GNIS place names */
   const seen = new Set();
-  ELEVMARKS.forEach(([fm, name, kind, ft]) => { if (fscore(name.toLowerCase(), q) < 0) return; seen.add(name.toLowerCase());
-    G.place.push({g:'place', nm:name, kind:LMKIND[kind] + (ft ? ', ' + fmt(ft, 0) + ' ft' : '') + ', on the trail', mile:fm * ELEVK()}); });
+  ELEVMARKS.forEach(([, name, kind, ft, , la, lo]) => { if (fscore(name.toLowerCase(), q) < 0) return; seen.add(name.toLowerCase());
+    G.place.push({g:'place', nm:name, kind:LMKIND[kind] + (ft ? ', ' + fmt(ft, 0) + ' ft' : '') + ', on the trail', la, lo, z:kind === 'f' ? 13 : 15}); });
   if (PLACES && PLACES.st === 'done'){ const pl = []; PLACES.items.forEach(x => { const lc = x.lc, sc = fscore(lc, q); if (sc >= 0 && !seen.has(lc)) pl.push([sc, PLACEK[(x.k || '').toLowerCase()] ?? 9, x.n.length, x]); });
     /* among equally good matches, places in the corridor grid come first (checked for the best 80 only, to stay quick) */
     pl.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
@@ -4836,19 +4837,20 @@ function tractLookup(q){ clearTimeout(tractT); if (!/\d/.test(q) || q.length < 2
         return {nm:'Tract ' + String(p.TRACT1).trim(), kind:[(LANDMAP.get(p.LEGEND3) || [0, tcase(p.ADMIN || '')])[1], isFinite(ac) && ac > 0 ? fmt(ac, ac < 100 ? 1 : 0) + ' acres' : ''].filter(Boolean).join(', '), geo:x.geometry}; });
     } catch (e){ TRACTQ = q; TRACTRES = [{nm:'Tract lookup unavailable', kind:'The administrative areas service did not answer', none:1}]; }
     if (fin.value.trim().toLowerCase() === q && document.activeElement === fin) listFind(); }, 350); }
-/* go to a place: zoom in, mark it, and open the 1 sq mi cell it is in (if it is in the corridor grid) */
-function findGo(la, lo, z){ map.setView([la, lo], Math.max(map.getZoom(), z || 15)); flyMark(la, lo);
-  const c = phCell('hex', la, lo); if (c >= 0) select('hex', c, false); }
+/* open the smallest cell that contains a point; outside the grid nothing is selected, so an earlier cell is not mistaken for the place's */
+function selectAt(la, lo){ const h = cellOf(la, lo); if (h) select(h[0], h[1], false); else if (S.cell != null || S.box) clearSel(); }
+/* go to a place: zoom in, mark it, and open the cell its center is in */
+function findGo(la, lo, z){ map.setView([la, lo], Math.max(map.getZoom(), z || 15)); flyMark(la, lo); selectAt(la, lo); }
 function pickFind(r){ if (!r || r.none) return;
   if (r.g === 'spp'){ setFind(r.e, true); return; }
   if (S.m.find) clearFind(); fin.value = r.nm; closeFind();
   if (r.g === 'tract'){ tractOv().set(r.geo).show(true); tractLayer = G.bounds(G.coords(r.geo.geometry || r.geo).length ? G.coords(r.geo.geometry || r.geo) : [].concat(...(r.geo.features || []).map(f => G.coords(f.geometry))));
-    const bb = tractLayer; map.fitBounds(bb.pad(.4), {maxZoom:16}); const ct = bb.getCenter(), c = phCell('hex', ct.lat, ct.lng); if (c >= 0) select('hex', c, false);
+    const bb = tractLayer; map.fitBounds(bb.pad(.4), {maxZoom:16}); const ct = bb.getCenter(); selectAt(ct.lat, ct.lng);
     clearTimeout(tractT2); tractT2 = setTimeout(() => { tractOv().clear(); tractLayer = null; }, 15000); return; }
   if (r.club){ const k = D.cats.club.indexOf(r.club); if (k >= 0){ S.sec = 'c' + k; secSel.value = S.sec; fitSection(); redraw(); liveSecSync(); } return; }
   if (r.lv){ select(r.lv, r.c, true); return; }
   if (r.mile != null){ const L_ = D.levels.cog; let best = -1, bd = Infinity; for (let c = 0; c < L_.id.length; c++){ const d = Math.abs(L_.mi[c] - r.mile); if (d < bd){ bd = d; best = c; } } if (best >= 0) select('cog', best, true); return; }
-  findGo(r.la, r.lo); }
+  findGo(r.la, r.lo, r.z); }
 const fin = $('#find'), fl = $('#findlist'); let fsel = -1, fres = [];
 function closeFind(){ fl.hidden = true; fin.setAttribute('aria-expanded', 'false'); fin.removeAttribute('aria-activedescendant'); fsel = -1; }
 function listFind(){ const q = fin.value.trim().toLowerCase(); if (q.length < 2){ closeFind(); return; }
@@ -4859,7 +4861,7 @@ function listFind(){ const q = fin.value.trim().toLowerCase(); if (q.length < 2)
   order.forEach(([g, title]) => { const rs = G[g]; if (!rs.length) return; h += `<li class="fgrp" role="presentation">${title}</li>`;
     rs.forEach(r => { const i = fres.length; fres.push(r);
       if (r.g === 'spp'){ const e = r.e; h += `<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i === fsel}"><span>${esc(e.common || e.sci)}${e.common && e.sci ? ` <em>${esc(e.sci)}</em>` : ''}</span><span class="n">${nCells(e.cells.wheel.size)}</span><span class="k">${e.kind}${e.prio && !e.complete ? ', full records load live' : e.complete ? '' : ', partial'}</span></li>`; return; }
-      const mi = r.la != null ? nearMile(r.la, r.lo) : r.g === 'place' && r.mile != null ? r.mile : null;
+      const mi = r.la != null ? nearMile(r.la, r.lo) : null;
       h += `<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i === fsel}"${r.none ? ' class="none"' : ''}><span>${esc(r.nm)}</span><span class="n">${mi != null ? 'mile ' + fmt(mi, 0) : ''}</span><span class="k">${esc(r.kind || '')}${r.la != null && mi == null ? ', outside the corridor grid' : ''}</span></li>`; }); });
   if (/\d/.test(q) && TRACTQ !== q) h = '<li class="fgrp" role="presentation">Tracts</li><li class="none">Looking up tract numbers…</li>' + h;
   fl.innerHTML = h || '<li class="none">No match. Try a species, a shelter or other trail feature, a cemetery, a tract number, a trail mile or a trail club.</li>';
@@ -6087,12 +6089,14 @@ let stripBins = [];
 const ELEVSRC = [[0,3099],[10,2954],[20,3116],[30,3456],[40,3374],[50,3411],[60,3637],[70,3277],[80,4052],[90,4660],[100,4557],[110,4198],[120,4577],[130,4281],[140,3071],[150,3718],[160,3197],[170,2812],[180,4329],[190,4717],[200,6643],[210,5409],[220,5490],[230,5253],[240,2961],[250,3402],[260,3977],[270,3130],[280,2175],[290,2961],[300,3958],[310,3742],[320,3936],[330,4517],[340,3363],[350,2589],[360,3981],[370,3967],[380,6285],[390,5149],[400,3643],[410,3212],[420,3483],[430,2551],[440,2870],[450,3788],[460,3583],[470,3051],[480,2542],[490,3207],[500,4856],[510,4831],[520,3652],[530,3133],[540,3412],[550,2936],[560,2941],[570,2981],[580,3906],[590,2916],[600,2985],[610,2767],[620,2456],[630,3595],[640,2916],[650,2762],[660,3226],[670,3509],[680,2878],[690,2928],[700,2234],[710,2208],[720,2292],[730,2237],[740,1734],[750,2142],[760,2379],[770,1818],[780,3500],[790,2399],[800,1743],[810,1975],[820,2639],[830,3628],[840,2956],[850,2651],[860,2966],[870,2110],[880,2482],[890,2712],[900,2913],[910,2670],[920,2990],[930,3366],[940,3442],[950,3178],[960,2713],[970,2962],[980,1840],[990,1501],[1000,1443],[1010,1001],[1020,1394],[1030,1041],[1040,761],[1050,1319],[1060,1619],[1070,1564],[1080,1354],[1090,1580],[1100,1869],[1110,1378],[1120,993],[1130,783],[1140,510],[1150,1026],[1160,902],[1170,1197],[1180,1353],[1190,987],[1200,1377],[1210,1502],[1220,1523],[1230,1120],[1240,1270],[1250,1501],[1260,1502],[1270,1294],[1280,1511],[1290,1494],[1300,1107],[1310,1197],[1320,1443],[1330,1340],[1340,1458],[1350,1126],[1360,739],[1370,1078],[1380,1134],[1390,1008],[1400,995],[1410,702],[1420,696],[1430,904],[1440,958],[1450,792],[1460,660],[1470,1029],[1480,1058],[1490,1041],[1500,1025],[1510,1009],[1520,992],[1530,976],[1540,1588],[1550,1449],[1560,1878],[1570,1767],[1580,1534],[1590,2648],[1600,1814],[1610,2392],[1620,2663],[1630,3086],[1640,2806],[1650,2239],[1660,2781],[1670,2214],[1680,1921],[1690,1548],[1700,3006],[1710,2030],[1720,2191],[1730,1395],[1740,1254],[1750,903],[1760,1202],[1770,1543],[1780,2383],[1790,1703],[1800,2585],[1810,2988],[1820,2814],[1830,4012],[1840,3643],[1850,2655],[1860,4591],[1870,6288],[1880,3470],[1890,3334],[1900,1773],[1910,2945],[1920,3266],[1930,2656],[1940,2166],[1950,2566],[1960,2559],[1970,2349],[1980,3005],[1990,2832],[2000,3005],[2010,2647],[2020,2156],[2030,1390],[2040,1035],[2050,1493],[2060,1453],[2070,911],[2080,1153],[2090,937],[2100,1970],[2110,1441],[2120,2503],[2130,1377],[2140,643],[2150,599],[2160,927],[2170,1103],[2180,700],[2190,5269]];
 const ELEVK = () => D.totalMi / 2190;
 let ELEV = null;
-/* [file mile, name, kind (s summit, p place, f feature, r river), known feet or null, priority (lower first)] */
-const ELEVMARKS = [[0,'Springer Mtn','s',3782,1],[2190,'Katahdin','s',5267,1],[200,'Clingmans Dome','s',6643,2],[1870,'Mt Washington','s',6288,2],
-  [1025,'Harpers Ferry','p',null,3],[1408,'Hudson River','r',124,4],[380,'Roan High Knob','s',6285,5],[470,'Damascus','p',null,6],[920,'Shenandoah','f',null,7],
-  [274,'Hot Springs','p',null,8],[1295,'Delaware Water Gap','f',null,8],[166,'Fontana Dam','p',null,9],[500,'Grayson Highlands','f',null,10],
-  [1585,'Mt Greylock','s',3491,11],[1795,'Mt Moosilauke','s',4802,12],[720,'McAfee Knob','s',3197,12],[1150,'Susquehanna River','r',null,13],
-  [2030,'Bigelow Mtn','s',4145,14],[788,'James River','r',null,14],[1750,'Hanover','p',null,15],[1915,'Mahoosuc Notch','f',null,16],[2090,'100-Mile Wilderness','f',null,17]];
+/* [file mile, name, kind (s summit, p place, f feature, r river), known feet or null, priority (lower first), latitude, longitude].
+   The mile only places the label on the chart; search and the printed map use the coordinates: the USGS GNIS point for towns, summits and
+   gaps, the trail's crossing for rivers, the middle of the stretch of trail for Shenandoah and the 100-Mile Wilderness, and Massie Gap for Grayson Highlands. */
+const ELEVMARKS = [[0,'Springer Mtn','s',3782,1,34.62664,-84.19354],[2190,'Katahdin','s',5267,1,45.90428,-68.92136],[200,'Clingmans Dome','s',6643,2,35.56278,-83.49854],[1870,'Mt Washington','s',6288,2,44.27058,-71.30333],
+  [1025,'Harpers Ferry','p',null,3,39.32538,-77.73888],[1408,'Hudson River','r',124,4,41.3201,-73.9826],[380,'Roan High Knob','s',6285,5,36.10456,-82.12234],[470,'Damascus','p',null,6,36.63373,-81.78373],[920,'Shenandoah','f',null,7,38.4056,-78.4902],
+  [274,'Hot Springs','p',null,8,35.89233,-82.82903],[1295,'Delaware Water Gap','f',null,8,40.9676,-75.12212],[166,'Fontana Dam','p',null,9,35.4522,-83.8055],[500,'Grayson Highlands','f',null,10,36.63316,-81.50772],
+  [1585,'Mt Greylock','s',3491,11,42.63717,-73.16594],[1795,'Mt Moosilauke','s',4802,12,44.0245,-71.83092],[720,'McAfee Knob','s',3197,12,37.39252,-80.03702],[1150,'Susquehanna River','r',null,13,40.3957,-77.0075],
+  [2030,'Bigelow Mtn','s',4145,14,45.1469,-70.28797],[788,'James River','r',null,14,37.59585,-79.39103],[1750,'Hanover','p',null,15,43.70229,-72.28954],[1915,'Mahoosuc Notch','f',null,16,44.53895,-70.98952],[2090,'100-Mile Wilderness','f',null,17,45.6065,-69.183]];
 const ELEVSTATES = [[78, 'GA', 'NC'], [469, 'TN', 'VA'], [1023, 'VA', 'MD'], [1064, 'MD', 'PA'], [1290, 'PA', 'NJ'], [1361, 'NJ', 'NY'],
   [1459, 'NY', 'CT'], [1510, 'CT', 'MA'], [1600, 'MA', 'VT'], [1744, 'VT', 'NH'], [1910, 'NH', 'ME']];
 function elevLoad(){ const k = ELEVK(); ELEV = ELEVSRC.map(([m, f]) => [m * k, f]); strip(); }
