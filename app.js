@@ -4488,7 +4488,7 @@ async function mmRelief(){ const d = MM.data, B = MMBASE[MM.base]; if (!d || !B 
   if (MM.base === 'imgtopo'){ const R = 6378137, res = 2 * Math.PI * R / (256 * 2 ** z), x0m = tx0 * 256 * res - Math.PI * R, x1m = (tx1 + 1) * 256 * res - Math.PI * R, y1m = Math.PI * R - ty0 * 256 * res, y0m = Math.PI * R - (ty1 + 1) * 256 * res;
     const f = cv.width / ((tx1 - tx0 + 1) * 256), bb = [x0m, y0m, x1m, y1m].map(v => v.toFixed(1)).join(',');
     /* the same zoom rules as the map: towns from zoom 9, roads from 10, smaller places and landforms from 13 */
-    const want = [[9, 'geonames', '1'], [10, 'transportation', '13'], [13, 'geonames', '3,5']].filter(w => z >= w[0]);
+    const want = [[9, 'geonames', '1'], [10, 'transportation', '15,16,17,18,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38'], [13, 'geonames', '3,5']].filter(w => z >= w[0]);
     const ims = await Promise.all(want.map(([, svc, show]) => fetch(`https://carto.nationalmap.gov/arcgis/rest/services/${svc}/MapServer/export?bbox=${bb}&bboxSR=3857&imageSR=3857&size=${cv.width},${cv.height}&dpi=${Math.round(96 * f)}&layers=show:${show}&format=png32&transparent=true&f=image`, {mode:'cors', credentials:'omit'})
       .then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null).then(b => b && createImageBitmap(b)).catch(() => null)));
     ims.forEach(im => { if (im) g.drawImage(im, 0, 0, cv.width, cv.height); }); }

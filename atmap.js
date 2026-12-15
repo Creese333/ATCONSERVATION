@@ -146,6 +146,7 @@ const sharp = (svc, interp, q) => ({tiles:[svc + '?bbox={bbox-epsg-3857}&bboxSR=
   '&format=jpg&compressionQuality=' + q + '&interpolation=' + interp + '&f=image'], tileSize:512, maxzoom:17});
 /* the USGS cartographic overlays (roads, place names): see-through pictures drawn on request for each 512 px tile */
 const CARTO = 'https://carto.nationalmap.gov/arcgis/rest/services/';
+const ROADSHOW = '15,16,17,18,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38';
 const CARTOA = 'Roads and names: <a href="https://carto.nationalmap.gov/arcgis/rest/services" target="_blank" rel="noopener">USGS The National Map</a>';
 const over = (svc, show) => ({tiles:[CARTO + svc + '/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=' + Math.round(512 * DPR) + ',' + Math.round(512 * DPR) +
   '&dpi=' + Math.round(96 * DPR) + '&layers=show:' + show + '&format=png32&transparent=true&f=image'], tileSize:512, maxzoom:19});
@@ -237,10 +238,12 @@ class ATMap {
   /* roads and names over "imagery with roads and names", like a printed topo map: nothing zoomed out (or in 3D, where the picture
      would not lie flat); incorporated towns from zoom 9, roads (the large and medium-scale road layers) from 10, and smaller places
      and landforms (summits, gaps) from 13. Each is one picture of the whole screen from the USGS map service, asked for when the map stops. */
+  /* the large and medium-scale road lines and their labels, one by one: not the 'highway full name' labels, which repeat
+     every street under a second spelling (MC DOWELL ST and MCDOWELL ST) */
   _ovSoon(){ clearTimeout(this._ovt); this._ovt = setTimeout(() => this._ov(), 300); }
   _ov(){ const m = this.ml; if (!m || !m.getSource('ovroad')) return;
     const z = m.getZoom() + ZO, on = this.base === 'imgtopo' && !this._offline && !this._3d && m.getPitch() < 1;
-    const want = {ovroad:on && z >= 10 ? ['transportation', '13'] : null, ovname:on && z >= 9 ? ['geonames', z >= 13 ? '1,3,5' : '1'] : null};
+    const want = {ovroad:on && z >= 10 ? ['transportation', ROADSHOW] : null, ovname:on && z >= 9 ? ['geonames', z >= 13 ? '1,3,5' : '1'] : null};
     const cv = m.getCanvas(), W = Math.min(4096, Math.round(cv.clientWidth * DPR)), H = Math.min(4096, Math.round(cv.clientHeight * DPR)), b = m.getBounds();
     const w = b.getWest(), e = b.getEast(), n = b.getNorth(), s = b.getSouth(), R = 6378137, mx = l => l * Math.PI / 180 * R, my = l => R * Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360));
     const coords = [[w, n], [e, n], [e, s], [w, s]], bb = [mx(w), my(s), mx(e), my(n)].map(v => v.toFixed(1)).join(',');
