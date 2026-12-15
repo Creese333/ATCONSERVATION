@@ -151,6 +151,17 @@ const OFMA = '<a href="https://openfreemap.org" target="_blank" rel="noopener">O
    their names and villages from 13, summits from 13; light lines and white names with a dark halo so they read on any photo. */
 const NAMEF = ['coalesce', ['get', 'name:en'], ['get', 'name']], HALO = {'text-color':'#FFFFFF', 'text-halo-color':'rgba(20,28,24,.85)', 'text-halo-width':1.4};
 const MAJOR = ['motorway', 'trunk', 'primary', 'secondary'], LOCAL = ['tertiary', 'minor', 'service'];
+/* a route shield, drawn on a canvas at twice the screen size: id 'sh-<i|u|s>-<number>' */
+function shieldImage(id){ const m = /^sh-([ius])-(.{1,6})$/.exec(id); if (!m) return null; const kind = m[1], ref = m[2], k = 2, h = 22;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = `bold ${kind === 'i' ? 11 : 12}px "Noto Sans", Arial, sans-serif`;
+  const w = Math.max(kind === 's' ? 26 : 22, Math.ceil(g.measureText(ref).width) + (kind === 's' ? 12 : 10)); c.width = w * k; c.height = h * k; g.scale(k, k);
+  const shield = () => { g.beginPath(); g.moveTo(1, 3); g.quadraticCurveTo(w / 2, -1, w - 1, 3); g.lineTo(w - 1, h * .55); g.quadraticCurveTo(w - 1, h - 3, w / 2, h - .7); g.quadraticCurveTo(1, h - 3, 1, h * .55); g.closePath(); };
+  if (kind === 'i'){ shield(); g.fillStyle = '#1F4E9C'; g.fill(); g.save(); g.clip(); g.fillStyle = '#C8102E'; g.fillRect(0, 0, w, h * .27); g.restore(); g.lineWidth = 1.4; g.strokeStyle = '#FFFFFF'; shield(); g.stroke(); g.fillStyle = '#FFFFFF'; }
+  else if (kind === 'u'){ shield(); g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#111111'; g.stroke(); g.fillStyle = '#111111'; }
+  else { const r = 8; g.beginPath(); g.moveTo(1 + r, 3); g.arcTo(w - 1, 3, w - 1, h - 3, r); g.arcTo(w - 1, h - 3, 1, h - 3, r); g.arcTo(1, h - 3, 1, 3, r); g.arcTo(1, 3, w - 1, 3, r); g.closePath();
+    g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#111111'; g.stroke(); g.fillStyle = '#111111'; }
+  g.font = `bold ${kind === 'i' ? 11 : 12}px "Noto Sans", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ref, w / 2, kind === 'i' ? h * .6 : h / 2 + .5);
+  return {img:g.getImageData(0, 0, c.width, c.height), pixelRatio:k}; }
 const OFMLAYERS = [
   {id:'ofm-road-local', type:'line', source:'ofm', 'source-layer':'transportation', minzoom:12, filter:['in', ['get', 'class'], ['literal', LOCAL]],
     paint:{'line-color':'rgba(255,255,255,.7)', 'line-width':['interpolate', ['linear'], ['zoom'], 12, .6, 16, 2.2]}},
@@ -160,6 +171,11 @@ const OFMLAYERS = [
     filter:['in', ['get', 'class'], ['literal', MAJOR.concat(LOCAL)]],
     layout:{'symbol-placement':'line', 'text-field':NAMEF, 'text-font':['Noto Sans Regular'], 'text-size':['interpolate', ['linear'], ['zoom'], 12, 10, 16, 13],
       'symbol-spacing':400, 'text-max-angle':30}, paint:HALO},
+  /* route shields: Interstate, U.S. Route and state route numbers, drawn by shieldImage when the map first needs each one */
+  {id:'ofm-shield', type:'symbol', source:'ofm', 'source-layer':'transportation_name', minzoom:8,
+    filter:['all', ['has', 'ref'], ['in', ['get', 'network'], ['literal', ['us-interstate', 'us-highway', 'us-state']]]],
+    layout:{'symbol-placement':'line', 'symbol-spacing':['interpolate', ['linear'], ['zoom'], 8, 250, 14, 450], 'icon-rotation-alignment':'viewport',
+      'icon-image':['concat', 'sh-', ['match', ['get', 'network'], 'us-interstate', 'i', 'us-highway', 'u', 's'], '-', ['get', 'ref']], 'icon-padding':4}},
   {id:'ofm-peak', type:'symbol', source:'ofm', 'source-layer':'mountain_peak', minzoom:12, filter:['has', 'name'],
     layout:{'text-field':NAMEF, 'text-font':['Noto Sans Italic'], 'text-size':11, 'text-anchor':'top', 'text-offset':[0, .3]}, paint:HALO},
   {id:'ofm-place-small', type:'symbol', source:'ofm', 'source-layer':'place', minzoom:12, filter:['in', ['get', 'class'], ['literal', ['village', 'hamlet', 'suburb', 'neighbourhood']]],
@@ -226,6 +242,7 @@ class ATMap {
       center:[-77.5, 39.5], zoom:5 - ZO, maxPitch:70, attributionControl:false, dragRotate:false, pitchWithRotate:true, touchPitch:false,   /* pitchWithRotate: in 3D (dragRotate on) right-drag up and down tilts */
       boxZoom:false, maxTileCacheSize:600, fadeDuration:0});
     this.ml.touchZoomRotate.disableRotation(); this.ml.keyboard.disableRotation();
+    this.ml.on('styleimagemissing', e => { const r = shieldImage(e.id); if (r && !this.ml.hasImage(e.id)) this.ml.addImage(e.id, r.img, {pixelRatio:r.pixelRatio}); });
     this.attribution = new ml.AttributionControl({compact:false});
     this.ml.addControl(this.attribution, 'bottom-right');
     this.zoomControl = new ml.NavigationControl({showCompass:false});
