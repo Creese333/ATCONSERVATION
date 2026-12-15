@@ -161,11 +161,7 @@ const BASEDEF = [
   ['img', 'USGS imagery', 1, imgParts(sharp(NAIPX, 'RSP_BilinearInterpolation', 92), ATTR, 17)],
   /* imagery with roads and names: the highest-resolution imagery with USGS's roads (transportation) and place names (geographic names)
      drawn on top, each a see-through picture the map service draws for every tile; this replaces USGS Imagery Topo, retired 16 Nov 2026 */
-  ['imgtopo', 'USGS imagery with roads and names', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), NAIPPA, 15).concat([
-    /* like a printed topo map: nothing over the imagery zoomed out; incorporated towns from zoom 9, roads (the large and medium-scale
-       road layers) from 10, and smaller places and landforms (summits, gaps) from 13 */
-    [over('geonames', '1'), CARTOA, {online:1, minzoom:9}], [over('transportation', '13'), CARTOA, {online:1, minzoom:10}],
-    [over('geonames', '3,5'), CARTOA, {online:1, minzoom:13}]])],
+  ['imgtopo', 'USGS imagery with roads and names', 1, imgParts(sharp(NAIPPX, 'RSP_CubicConvolution', 94), CARTOA + ' | ' + NAIPPA, 15).concat([])],   /* the roads and names are drawn over it as one picture of the whole screen (see _ov below), so labels and lines are not cut at tile edges */
   ['relief', 'USGS shaded relief', 0, [[tnm('USGSShadedReliefOnly'), ATTR]]],
   ['otm', 'OpenTopoMap', 0, [[{tiles:['a', 'b', 'c'].map(s => 'https://' + s + '.tile.opentopomap.org/{z}/{x}/{y}.png'), maxzoom:17},
     'Map data: ' + OSMA + ', SRTM. Style: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)']]]
@@ -198,6 +194,10 @@ class ATMap {
         sources[sid] = {type:'raster', tiles:s.tiles.map(t => atq(t, sid)), tileSize:s.tileSize || 256, maxzoom:s.maxzoom, attribution:p[1]}; }
       layers.push({id:'b-' + key + '-' + i, type:'raster', source:sid, layout:{visibility:'none'}, minzoom:o2.minzoom ? o2.minzoom - ZO : 0,
         paint:Object.assign({'raster-fade-duration':o2.sharp ? 350 : 200}, o2.paint || {})}); }));
+    /* USGS roads and names for "imagery with roads and names": one see-through picture of the whole screen each, asked for when the map stops */
+    const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', C0 = [[-80, 40], [-79, 40], [-79, 39], [-80, 39]];
+    ['ovroad', 'ovname'].forEach(id => { sources[id] = {type:'image', url:BLANK, coordinates:C0};
+      layers.push({id, type:'raster', source:id, layout:{visibility:'none'}, paint:{'raster-fade-duration':0, 'raster-resampling':'linear'}}); });
     sources.dem = DEM; sources.demhs = Object.assign({}, DEM, {tiles:[DEM.tiles[0].replace('#dem/', '#demhs/')]});   /* MapLibre draws better with separate sources for terrain and hillshade */
     layers.push({id:'hillshade', type:'hillshade', source:'demhs', layout:{visibility:'none'}, paint:{'hillshade-exaggeration':.25, 'hillshade-shadow-color':'#2B3A2E', 'hillshade-highlight-color':'#FFFFFF'}});
     SLOTS.forEach(s => layers.push({id:'slot:' + s, type:'fill', source:'empty', paint:{'fill-opacity':0}}));
@@ -216,7 +216,8 @@ class ATMap {
       this._isReady = true; if (o.base) this.setBase(o.base); this._ready.splice(0).forEach(f => f()); });
     /* the sharp imagery waits until the map stops */
     this.ml.on('movestart', () => { moving = true; });
-    this.ml.on('moveend', () => { moving = false; still.splice(0).forEach(f => f()); });
+    this.ml.on('moveend', () => { moving = false; still.splice(0).forEach(f => f()); this._ovSoon(); });
+    this.ml.on('resize', () => this._ovSoon());
     /* tiles that never came are asked for again a while later, and when the connection comes back */
     const retry = () => { if (this._offline) return; MISSED.forEach((set, src) => { if (!set.size || !this.ml.getSource(src)) return;
       const ids = [...set].map(k => { const [z, x, y] = k.split('/').map(Number); return {z, x, y}; }); set.clear();
@@ -232,7 +233,29 @@ class ATMap {
   setBase(key){ const b = BASEDEF.find(x => x[0] === key); if (!b) return; this.base = key; if (!this._isReady) return;
     BASEDEF.forEach(([k, , , parts]) => parts.forEach((p, i) => {
       const f = p[2] || {}, id = 'b-' + k + '-' + i, on = k === key && (this._offline ? !f.sharp && !f.online : !f.offline);
-      if (this.ml.getLayer(id)) this.ml.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); })); }
+      if (this.ml.getLayer(id)) this.ml.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); })); this._ovSoon(); }
+  /* roads and names over "imagery with roads and names", like a printed topo map: nothing zoomed out (or in 3D, where the picture
+     would not lie flat); incorporated towns from zoom 9, roads (the large and medium-scale road layers) from 10, and smaller places
+     and landforms (summits, gaps) from 13. Each is one picture of the whole screen from the USGS map service, asked for when the map stops. */
+  _ovSoon(){ clearTimeout(this._ovt); this._ovt = setTimeout(() => this._ov(), 300); }
+  _ov(){ const m = this.ml; if (!m || !m.getSource('ovroad')) return;
+    const z = m.getZoom() + ZO, on = this.base === 'imgtopo' && !this._offline && !this._3d && m.getPitch() < 1;
+    const want = {ovroad:on && z >= 10 ? ['transportation', '13'] : null, ovname:on && z >= 9 ? ['geonames', z >= 13 ? '1,3,5' : '1'] : null};
+    const cv = m.getCanvas(), W = Math.min(4096, Math.round(cv.clientWidth * DPR)), H = Math.min(4096, Math.round(cv.clientHeight * DPR)), b = m.getBounds();
+    const w = b.getWest(), e = b.getEast(), n = b.getNorth(), s = b.getSouth(), R = 6378137, mx = l => l * Math.PI / 180 * R, my = l => R * Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360));
+    const coords = [[w, n], [e, n], [e, s], [w, s]], bb = [mx(w), my(s), mx(e), my(n)].map(v => v.toFixed(1)).join(',');
+    this._ovc = this._ovc || {};
+    Object.entries(want).forEach(([id, sv]) => {
+      if (this._ovc[id]) this._ovc[id].abort();
+      if (!sv){ m.setLayoutProperty(id, 'visibility', 'none'); return; }
+      const ac = this._ovc[id] = new AbortController(), key = sv.join() + bb + W;
+      if (this._ovk && this._ovk[id] === key){ m.setLayoutProperty(id, 'visibility', 'visible'); return; }
+      fetch(`${CARTO}${sv[0]}/MapServer/export?bbox=${bb}&bboxSR=3857&imageSR=3857&size=${W},${H}&dpi=${Math.round(96 * DPR)}&layers=show:${sv[1]}&format=png32&transparent=true&f=image`, {signal:ac.signal, mode:'cors', credentials:'omit'})
+        .then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null).then(bl => { if (!bl || ac.signal.aborted) return;
+          const u = URL.createObjectURL(bl), src = m.getSource(id); if (!src) return;
+          src.updateImage({url:u, coordinates:coords}); m.setLayoutProperty(id, 'visibility', 'visible');
+          this._ovk = this._ovk || {}; this._ovk[id] = key; this._ovu = this._ovu || {}; if (this._ovu[id]) setTimeout(((o) => () => URL.revokeObjectURL(o))(this._ovu[id]), 2000); this._ovu[id] = u; })
+        .catch(() => {}); }); }
   /* with no signal, imagery stops asking for the sharp pictures and stretches the saved trail-level tiles (zoom 14) instead */
   offline(off){ this._offline = offline = !!off; if (off && this._3d) this.set3D(false, {animate:false}); if (this.base) this.setBase(this.base); this.ml.fire('view3d', {on:this._3d}); }
   /* ---- 3D: terrain under everything, the map tilted; rotating and tilting allowed only in 3D. The flat map is north up, as before. ---- */
