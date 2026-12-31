@@ -42,23 +42,31 @@ a{color:inherit;text-underline-offset:3px}
 .links a.o::after{content:" ↗"}
 .links a.m::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#cc3a45;margin:0 6px 1px 0}
 .links a:hover{background:#f1eee5}
-#hd{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-24px;margin:-24px -24px 0;padding:24px 24px 10px;background:var(--bg);z-index:3}
-#dayhex{flex:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#dayhex .hx{width:104px;height:118px;display:grid;place-items:center;position:relative;filter:drop-shadow(1px -1px 2px rgba(0,0,0,.28));transition:transform .15s}
+#hd{display:flex;align-items:center;justify-content:flex-start;gap:16px;position:sticky;top:-24px;margin:-24px -24px 0;padding:24px 24px 10px;background:var(--bg);z-index:3}
+#dayhex{flex:none;color:#fff;-webkit-tap-highlight-color:transparent}
+#dayhex .hx{width:112px;height:128px;display:block;position:relative;filter:drop-shadow(1px -1px 2px rgba(0,0,0,.28))}
 #dayhex .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-#dayhex .hx>i{position:absolute;inset:4px;background:#8a8a8a;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
-#dayhex .in{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;color:#fff}
-#dayhex b{font:700 40px/1 Jost,sans-serif;margin:3px 0}
-#dayhex small{font:600 11px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
-#dayhex.idle b{font-size:26px}
-@media(hover:hover){#dayhex:hover .hx{transform:scale(1.05)}}
-#dayhex:active .hx{transform:scale(.96)}
+#dayhex .hx>i{position:absolute;inset:4px;background:#5b3a24;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
+#dayhex .half{position:absolute;left:4px;right:4px;padding:0;cursor:pointer;display:flex;justify-content:center;color:inherit;z-index:2}
+#dayhex .half.up{top:4px;height:calc(50% - 4px);clip-path:polygon(50% 0,100% 25%,100% 100%,0 100%,0 25%);align-items:flex-start;padding-top:12px}
+#dayhex .half.dn{bottom:4px;height:calc(50% - 4px);clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);align-items:flex-end;padding-bottom:12px}
+#dayhex .half span{font-size:11px;opacity:.75;transition:opacity .15s,transform .15s}
+@media(hover:hover){#dayhex .half:hover{background:rgba(255,255,255,.14)}#dayhex .half:hover span{opacity:1;transform:scale(1.25)}}
+#dayhex .half:active{background:rgba(0,0,0,.12)}
+#dayhex .half:focus-visible{outline:none;background:rgba(255,255,255,.22)}
+#dayhex .in{position:absolute;left:12px;right:12px;top:30px;bottom:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
+#dayhex b{font:700 34px/1 Jost,sans-serif;margin:3px 0}
+#dayhex small{font:600 10px/1.1 Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+#dayhex.idle b{font-size:24px}
 h3{scroll-margin-top:170px}h3.hl{background:#fff3c4;margin-left:-6px;padding:2px 6px;border-radius:4px}
 .dayline{background:#fff3c4;padding:6px 10px;border-radius:6px}
-@media(max-width:760px){#hd{top:-16px;margin:-16px -16px 0;padding:16px 16px 8px}#dayhex .hx{width:84px;height:96px}#dayhex b{font-size:32px}body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:16px}h1{font-size:32px}}
+@media(max-width:760px){#hd{top:-16px;margin:-16px -16px 0;padding:16px 16px 8px}#dayhex .hx{width:104px;height:120px}#dayhex b{font-size:30px}#dayhex .in{top:30px;bottom:30px}#dayhex .half.up{padding-top:9px}#dayhex .half.dn{padding-bottom:9px}body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:16px}h1{font-size:32px}}
 </style></head><body>
-<aside><header id="hd"><div><p class="sub">Italy and Malta family trip</p><h1>Milan to<br>Malta</h1><p class="sub">May 27 to June 14, 2027</p></div>
-<button id="dayhex" type="button" title="Next day (arrow keys step back and forward)"><span class="hx"><i></i><span class="in"><small id="dhTop">Trip days</small><b id="dhNum">1–19</b><small id="dhDate">Tap to start</small></span></span></button></header>
+<aside><header id="hd"><div id="dayhex" class="idle"><span class="hx"><i></i>
+<button type="button" class="half up" id="dhNext" aria-label="Next day" title="Next day"><span aria-hidden="true">▲</span></button>
+<button type="button" class="half dn" id="dhPrev" aria-label="Previous day" title="Previous day"><span aria-hidden="true">▼</span></button>
+<span class="in" aria-live="polite"><small id="dhTop">Trip days</small><b id="dhNum">1–19</b><small id="dhDate">Tap ▲ to start</small></span></span></div><div><p class="sub">Italy and Malta family trip</p><h1>Milan to<br>Malta</h1><p class="sub">May 27 to June 14, 2027</p></div>
+</header>
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
 <script>
@@ -156,10 +164,10 @@ let curDay=-1;
 const dh=$("dayhex");
 function paintHex(k){const x=DAYS[k];dh.classList.toggle("idle",k<0);
  const s=k<0?null:S[x.i];dh.querySelector(".hx>i").style.background=s?s.c:"#5b3a24";
- dh.querySelector(".in").style.color=s?s.t:"#fff";
+ dh.style.color=s?s.t:"#fff";
  $("dhTop").textContent=k<0?"Trip days":"Day";$("dhNum").textContent=k<0?"1–"+DAYS.length:k+1;
- $("dhDate").textContent=k<0?"Tap to start":x.d.split(",")[0];
- dh.setAttribute("aria-label",k<0?"Start stepping through the trip days":`Day ${k+1}, ${x.d.split(",")[0]}${s?", "+s.n:""}. Tap for the next day`)}
+ $("dhDate").textContent=k<0?"Tap ▲ to start":x.d.split(",")[0];
+ dh.setAttribute("aria-label",k<0?"Trip days":`Day ${k+1}, ${x.d.split(",")[0]}${s?", "+s.n:""}`)}
 paintHex(-1);
 function showDay(k){curDay=k;if(k<0){show(-1);return}const x=DAYS[k];show(x.i,true);paintHex(k);
  if(x.i<0){p.insertAdjacentHTML("afterbegin",`<p class="dayline"><b>Day 1 · ${x.d}</b><br>${x.t}</p>`);return}
@@ -175,10 +183,10 @@ function show(i,fromDay){sel=i;const s=S[i];if(!fromDay){curDay=-1;paintHex(-1)}
  pins.forEach((m,j)=>m.getElement().classList.toggle("on",j==i));
  sides.forEach(m=>m.remove());sides=[];
  if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
-if(!s){p.innerHTML=`<p>Tap the big hexagon to step through the trip one day at a time, or tap a stop.</p><ol>${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p><small>Under each day: teal links go to official sites for tickets and times; pin links open Google Maps.</small></p><p>Lines: long dashes are road, short dashes are train, dots are boat, gray arc is the flight.</p><p><small>Route lines are approximate. May 27: fly from Dulles via Dublin.</small></p>`}
+if(!s){p.innerHTML=`<p>Tap the top of the big hexagon to go forward a day and the bottom to go back, or tap a stop.</p><ol>${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p><small>Under each day: teal links go to official sites for tickets and times; pin links open Google Maps.</small></p><p>Lines: long dashes are road, short dashes are train, dots are boat, gray arc is the flight.</p><p><small>Route lines are approximate. May 27: fly from Dulles via Dublin.</small></p>`}
 else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p></p>${s.d.map(([d,t],j)=>`<h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}`).join("")}${i<6?`<p><button class="back" data-i="${i+1}">Next stop: ${S[i+1].n}</button></p>`:""}`;
  p.parentNode.scrollTop=0;map.fitBounds(s?bnd(s.z):ALL,{padding:40,duration:900});zoomUI()}
-document.addEventListener("click",e=>{if(e.target.closest("#dayhex"))return showDay(curDay+1<DAYS.length?curDay+1:-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
+document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(curDay+1<DAYS.length?curDay+1:-1);if(e.target.closest("#dhPrev"))return showDay(curDay<0?DAYS.length-1:curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight"||e.key=="ArrowLeft"){const n=curDay+(e.key=="ArrowRight"?1:-1);showDay(n>=DAYS.length?-1:n<-1?DAYS.length-1:n)}});
 show(-1);
 </script></body></html>
