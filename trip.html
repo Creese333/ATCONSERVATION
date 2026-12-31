@@ -1,71 +1,91 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Milan to Malta family trip map</title>
 <meta name="claude:search" content="A clickable MapLibre map of a family trip through Italy and Malta in May and June 2027. Tap a numbered stop or a day to see the plan, trains, ferries and lodging. Styled like the printed itinerary map with shaded relief and hexagon markers.">
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Inter:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <style>
-:root{color-scheme:light;--bg:#faf8f2;--ink:#1f1f1f;--mut:#6d6b62;--sea:#c9dfe9;--route:#5b3a24;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mut:#8e8e93;--sep:rgba(60,60,67,.18);--blue:#007aff;--sea:#c9dfe9;--route:#5b3a24;
+ --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;--sfd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;display:flex}
-aside{width:380px;overflow:auto;padding:24px;flex:none}
+body{background:var(--bg);color:var(--ink);font:13px/1.38 var(--sf);display:flex;-webkit-font-smoothing:antialiased}
+aside{width:350px;overflow:auto;padding:0 14px 18px;flex:none}
 main{flex:1;position:relative;min-width:0;background:var(--sea)}
 #map{position:absolute;inset:0}
-h1{font:700 30px/1.05 Jost,sans-serif;margin:3px 0 5px}h2{font:700 20px/1.15 Jost,sans-serif;margin:14px 0 2px}h3{font:600 15px Jost,sans-serif;margin:12px 0 3px}
-.sub{font:500 14px/1.3 Jost,sans-serif;color:var(--mut);margin:0}
-ol{list-style:none;padding:0;margin:18px 0}
+h1{font:700 22px/1.1 var(--sfd);letter-spacing:-.02em;margin:1px 0 2px}
+h2{font:700 19px/1.15 var(--sfd);letter-spacing:-.015em;margin:8px 2px 0}
+h3{font:600 13.5px/1.25 var(--sf);margin:0 0 3px}
+.sub{font:400 12px/1.3 var(--sf);color:var(--mut);margin:0}
+h2+.sub{margin:1px 2px 0}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-ol button{display:flex;gap:12px;align-items:center;width:100%;padding:6px 0;text-align:left}
-ol small{display:block;color:var(--mut);font-size:12.5px}
-.hex{width:30px;height:34px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;font:700 15px Jost}
-ul{padding-left:18px;margin:4px 0}li{margin:3px 0}
-a{color:inherit;text-underline-offset:3px}
-.back{text-decoration:underline;padding:0}
-:focus-visible{outline:3px solid #cc3a45;outline-offset:2px}
+a{color:inherit;text-underline-offset:2px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#hd{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:3;margin:0 -14px;padding:12px 14px 10px;
+ background:rgba(242,242,247,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+.intro{color:var(--mut);margin:10px 4px 6px}
+.group{list-style:none;padding:0;margin:0 0 12px;background:var(--card);border-radius:11px;overflow:hidden}
+.group li{margin:0}
+.group li+li{border-top:.5px solid var(--sep);margin-left:48px}
+.group li+li button{margin-left:-48px;width:calc(100% + 48px)}
+.group button{display:flex;gap:10px;align-items:center;width:100%;padding:7px 10px 7px 11px;text-align:left}
+.group button::after{content:"";width:7px;height:7px;border:solid #c7c7cc;border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 4px 0 auto;flex:none}
+@media(hover:hover){.group button:hover{background:#f7f7f9}}
+.group button:active{background:#e5e5ea}
+.group small{display:block;color:var(--mut);font-size:11.5px;line-height:1.25}
+.hex{width:26px;height:30px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;font:600 12.5px var(--sf)}
+.foot{font-size:11.5px;color:var(--mut);margin:4px 4px 0;line-height:1.35}
+.back{color:var(--blue);font-size:14px;padding:9px 0 0;display:flex;align-items:center;gap:4px}
+.back::before{content:"";width:8px;height:8px;border:solid var(--blue);border-width:0 0 2px 2px;transform:rotate(45deg);margin-left:2px}
+.stay{margin:6px 2px 8px;color:var(--ink)}
+.stay a{color:var(--blue);text-decoration:none}
+.day{background:var(--card);border-radius:11px;padding:9px 11px 8px;margin:0 0 8px;scroll-margin-top:136px;transition:box-shadow .2s}
+.day.hl{box-shadow:0 0 0 2px var(--blue)}
+.day ul{padding-left:15px;margin:0}.day li{margin:1px 0}
+.next{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border-radius:11px;padding:9px 11px;color:var(--blue);font-size:13.5px;margin-top:2px}
+.next::after{content:"";width:7px;height:7px;border:solid #c7c7cc;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:3px}
+.dayline{background:var(--card);border-radius:11px;padding:9px 11px;margin:10px 0 2px;box-shadow:0 0 0 2px var(--blue)}
+.links{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 1px}
+.links a{font:500 11.5px/1 var(--sf);text-decoration:none;padding:5px 9px;border-radius:999px;background:#f2f2f7;color:var(--ink);display:inline-flex;align-items:center}
+.links a.o{background:rgba(0,122,255,.1);color:var(--blue)}
+.links a.o::after{content:"↗";margin-left:3px;font-size:10px}
+.links a.m::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ff3b30;margin:0 5px 0 0}
+@media(hover:hover){.links a:hover{filter:brightness(.95)}}
+#dayhex{flex:none;margin-right:8px;color:#fff;-webkit-tap-highlight-color:transparent}
+#dayhex .hx{width:84px;height:96px;display:block;position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.22))}
+#dayhex .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#dayhex .hx>i{position:absolute;inset:3px;background:#5b3a24;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
+#dayhex .half{position:absolute;left:3px;right:3px;padding:0;cursor:pointer;display:flex;justify-content:center;color:inherit;z-index:2}
+#dayhex .half.up{top:3px;height:calc(50% - 3px);clip-path:polygon(50% 0,100% 25%,100% 100%,0 100%,0 25%);align-items:flex-start;padding-top:8px}
+#dayhex .half.dn{bottom:3px;height:calc(50% - 3px);clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);align-items:flex-end;padding-bottom:8px}
+#dayhex .half span{font-size:8px;line-height:1;opacity:.7;transition:opacity .15s,transform .15s}
+@media(hover:hover){#dayhex .half:hover{background:rgba(255,255,255,.14)}#dayhex .half:hover span{opacity:1;transform:scale(1.3)}}
+#dayhex .half:active{background:rgba(0,0,0,.12)}
+#dayhex .half:focus-visible{outline:none;background:rgba(255,255,255,.22)}
+#dayhex .in{position:absolute;inset:22px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
+#dayhex b{font:700 25px/1 var(--sfd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#dayhex small{font:600 9px/1 var(--sf);text-transform:uppercase;white-space:nowrap;letter-spacing:0}
+#dayhex.idle b{font-size:19px}
 .pin{display:flex;flex-direction:column;align-items:center;cursor:pointer;background:none;border:0;padding:0}
-.pin .hx{width:32px;height:36px;display:grid;place-items:center;font:700 14px Jost,sans-serif;position:relative;filter:drop-shadow(.6px -.6px 1px rgba(0,0,0,.3))}
+.pin .hx{width:30px;height:34px;display:grid;place-items:center;font:600 13px var(--sf);position:relative;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
 .pin .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .pin .hx i{position:absolute;inset:2.5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .pin .hx b{position:relative}
 .pin.on .hx{transform:scale(1.3)}
-.pin span,.side span{font:700 13px Inter,sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;margin-top:2px}
+.pin span,.side span{font:600 12px var(--sf);color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;margin-top:2px}
 .side{display:flex;flex-direction:column;align-items:center;pointer-events:none}
-.side i{width:9px;height:9px;border-radius:50%;background:var(--ink);border:1.5px solid #fff}
-.side span{font-weight:600;font-size:12px}
-.lb{font:400 11px Inter,sans-serif;color:#7a7a72;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:4px}
+.side i{width:8px;height:8px;border-radius:50%;background:var(--ink);border:1.5px solid #fff}
+.side span{font-weight:500;font-size:11px}
+.lb{font:400 10.5px var(--sf);color:#7a7a72;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:4px}
 .lb i{width:4px;height:4px;border-radius:50%;background:#8d887c}
-.lb.sea{font:italic 400 13px Inter,sans-serif;color:#6f8f9d}.lb.reg{font:italic 400 12px Inter,sans-serif;color:#55524a}
-.maplibregl-ctrl-attrib{font:11px Inter,sans-serif}
-.links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
-.links a{font:500 13px Inter,sans-serif;text-decoration:none;padding:3px 9px 3px 8px;border-radius:999px;border:1px solid #d6d1c4;background:#fff;line-height:1.5}
-.links a.o{border-color:#1f7f86;color:#155e63}
-.links a.o::after{content:" ↗"}
-.links a.m::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#cc3a45;margin:0 6px 1px 0}
-.links a:hover{background:#f1eee5}
-#hd{display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:-24px;margin:-24px -24px 0;padding:24px 24px 10px;background:var(--bg);z-index:3}
-#dayhex{flex:none;margin-right:10px;color:#fff;-webkit-tap-highlight-color:transparent}
-#dayhex .hx{width:100px;height:115px;display:block;position:relative;filter:drop-shadow(1px -1px 2px rgba(0,0,0,.28))}
-#dayhex .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-#dayhex .hx>i{position:absolute;inset:4px;background:#5b3a24;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
-#dayhex .half{position:absolute;left:4px;right:4px;padding:0;cursor:pointer;display:flex;justify-content:center;color:inherit;z-index:2}
-#dayhex .half.up{top:4px;height:calc(50% - 4px);clip-path:polygon(50% 0,100% 25%,100% 100%,0 100%,0 25%);align-items:flex-start;padding-top:10px}
-#dayhex .half.dn{bottom:4px;height:calc(50% - 4px);clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);align-items:flex-end;padding-bottom:10px}
-#dayhex .half span{font-size:11px;opacity:.75;transition:opacity .15s,transform .15s}
-@media(hover:hover){#dayhex .half:hover{background:rgba(255,255,255,.14)}#dayhex .half:hover span{opacity:1;transform:scale(1.25)}}
-#dayhex .half:active{background:rgba(0,0,0,.12)}
-#dayhex .half:focus-visible{outline:none;background:rgba(255,255,255,.22)}
-#dayhex .in{position:absolute;left:10px;right:10px;top:27px;bottom:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
-#dayhex b{font:700 30px/1 Jost,sans-serif;margin:2px 0}
-#dayhex small{font:600 10px/1.1 Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
-#dayhex.idle b{font-size:24px}
-h3{scroll-margin-top:160px}h3.hl{background:#fff3c4;margin-left:-6px;padding:2px 6px;border-radius:4px}
-.dayline{background:#fff3c4;padding:6px 10px;border-radius:6px}
-@media(max-width:760px){#hd{top:-16px;margin:-16px -16px 0;padding:16px 16px 8px}#dayhex .hx{width:96px;height:110px}#dayhex b{font-size:28px}#dayhex .in{top:26px;bottom:26px}#dayhex .half.up{padding-top:9px}#dayhex .half.dn{padding-bottom:9px}body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:16px}h1{font-size:26px}}
+.lb.sea{font:italic 400 12px var(--sf);color:#6f8f9d}.lb.reg{font:italic 400 11.5px var(--sf);color:#55524a}
+.maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
+@media(max-width:760px){body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:0 12px 16px}#hd{margin:0 -12px;padding:10px 12px 8px}h1{font-size:20px}}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub">Italy and Malta family trip</p><h1>Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayhex" class="idle"><span class="hx"><i></i>
 <button type="button" class="half up" id="dhNext" aria-label="Next day" title="Next day"><span aria-hidden="true">▲</span></button>
 <button type="button" class="half dn" id="dhPrev" aria-label="Previous day" title="Previous day"><span aria-hidden="true">▼</span></button>
-<span class="in" aria-live="polite"><small id="dhTop">Trip days</small><b id="dhNum">1–19</b><small id="dhDate">Tap ▲ to start</small></span></span></div>
+<span class="in" aria-live="polite"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Tap ▲</small></span></span></div>
 </header>
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
@@ -165,13 +185,13 @@ const dh=$("dayhex");
 function paintHex(k){const x=DAYS[k];dh.classList.toggle("idle",k<0);
  const s=k<0?null:S[x.i];dh.querySelector(".hx>i").style.background=s?s.c:"#5b3a24";
  dh.style.color=s?s.t:"#fff";
- $("dhTop").textContent=k<0?"Trip days":"Day";$("dhNum").textContent=k<0?"1–"+DAYS.length:k+1;
- $("dhDate").textContent=k<0?"Tap ▲ to start":x.d.split(",")[0];
+ $("dhTop").textContent=k<0?"Days":"Day";$("dhNum").textContent=k<0?"1–"+DAYS.length:k+1;
+ $("dhDate").textContent=k<0?"Tap ▲":x.d.split(",")[0];
  dh.setAttribute("aria-label",k<0?"Trip days":`Day ${k+1}, ${x.d.split(",")[0]}${s?", "+s.n:""}`)}
 paintHex(-1);
 function showDay(k){curDay=k;if(k<0){show(-1);return}const x=DAYS[k];show(x.i,true);paintHex(k);
- if(x.i<0){p.insertAdjacentHTML("afterbegin",`<p class="dayline"><b>Day 1 · ${x.d}</b><br>${x.t}</p>`);return}
- const h=$("dd"+x.j);if(h){h.classList.add("hl");h.scrollIntoView({block:"start",behavior:"smooth"})}}
+ if(x.i<0){p.insertAdjacentHTML("afterbegin",`<div class="dayline"><h3>Day 1 · ${x.d}</h3>${x.t}</div>`);return}
+ const h=$("dd"+x.j);if(h){const c=h.closest(".day")||h;c.classList.add("hl");c.scrollIntoView({block:"start",behavior:"smooth"})}}
 function zoomUI(){const z=map.getZoom(),far=z<6.2;
  lbs.forEach(({k,m})=>m.getElement().style.display=k=="near"?(z>=6.8&&z<8.5?"":"none"):(z>=7.5?"none":""));
  pins[6].getElement().style.display=far&&sel!=6?"none":"";
@@ -183,8 +203,8 @@ function show(i,fromDay){sel=i;const s=S[i];if(!fromDay){curDay=-1;paintHex(-1)}
  pins.forEach((m,j)=>m.getElement().classList.toggle("on",j==i));
  sides.forEach(m=>m.remove());sides=[];
  if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
-if(!s){p.innerHTML=`<p>Tap the top of the big hexagon to go forward a day and the bottom to go back, or tap a stop.</p><ol>${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p><small>Under each day: teal links go to official sites for tickets and times; pin links open Google Maps.</small></p><p>Lines: long dashes are road, short dashes are train, dots are boat, gray arc is the flight.</p><p><small>Route lines are approximate. May 27: fly from Dulles via Dublin.</small></p>`}
-else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p></p>${s.d.map(([d,t],j)=>`<h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}`).join("")}${i<6?`<p><button class="back" data-i="${i+1}">Next stop: ${S[i+1].n}</button></p>`:""}`;
+if(!s){p.innerHTML=`<p class="intro">Tap the top of the hexagon for the next day, the bottom to go back, or choose a stop.</p><ol class="group">${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p class="foot">Blue links go to official sites for tickets and times; pin links open Google Maps.</p><p class="foot">Lines: long dashes road, short dashes train, dots boat, gray arc flight. Routes are approximate. May 27: fly from Dulles via Dublin.</p>`}
+else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p class="stay"></p>${s.d.map(([d,t],j)=>`<section class="day"><h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}</section>`).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}`;
  p.parentNode.scrollTop=0;map.fitBounds(s?bnd(s.z):ALL,{padding:40,duration:900});zoomUI()}
 document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(curDay+1<DAYS.length?curDay+1:-1);if(e.target.closest("#dhPrev"))return showDay(curDay<0?DAYS.length-1:curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight"||e.key=="ArrowLeft"){const n=curDay+(e.key=="ArrowRight"?1:-1);showDay(n>=DAYS.length?-1:n<-1?DAYS.length-1:n)}});
