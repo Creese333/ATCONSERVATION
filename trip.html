@@ -39,33 +39,30 @@ a{color:inherit;text-underline-offset:2px}
 .back::before{content:"";width:8px;height:8px;border:solid var(--blue);border-width:0 0 2px 2px;transform:rotate(45deg);margin-left:2px}
 .stay{margin:6px 2px 8px;color:var(--ink)}
 .stay a{color:var(--blue);text-decoration:none}
-.day{background:var(--card);border-radius:11px;padding:9px 11px 8px;margin:0 0 8px;scroll-margin-top:136px;transition:box-shadow .2s}
+.day{background:var(--card);border-radius:11px;padding:9px 11px 8px;margin:0 0 8px}
 .day.hl{box-shadow:0 0 0 2px var(--blue)}
 .day ul{padding-left:15px;margin:0}.day li{margin:1px 0}
 .next{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border-radius:11px;padding:9px 11px;color:var(--blue);font-size:13.5px;margin-top:2px}
 .next::after{content:"";width:7px;height:7px;border:solid #c7c7cc;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:3px}
-.dayline{background:var(--card);border-radius:11px;padding:9px 11px;margin:10px 0 2px;box-shadow:0 0 0 2px var(--blue)}
+.day .dl{font:600 11px var(--sf);color:var(--blue);text-transform:uppercase;letter-spacing:.02em;margin:0 0 2px}
 .links{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 1px}
 .links a{font:500 11.5px/1 var(--sf);text-decoration:none;padding:5px 9px;border-radius:999px;background:#f2f2f7;color:var(--ink);display:inline-flex;align-items:center}
 .links a.o{background:rgba(0,122,255,.1);color:var(--blue)}
 .links a.o::after{content:"↗";margin-left:3px;font-size:10px}
 .links a.m::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ff3b30;margin:0 5px 0 0}
 @media(hover:hover){.links a:hover{filter:brightness(.95)}}
-#dayhex{flex:none;margin-right:8px;color:#fff;-webkit-tap-highlight-color:transparent}
-#dayhex .hx{width:84px;height:96px;display:block;position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.22))}
+#dayctl{display:flex;align-items:center;gap:4px;flex:none;margin-right:2px}
+.chev{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .1s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.chev svg{width:9px;height:15px;fill:none;stroke:var(--blue);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.chev:active{transform:scale(.9)}.chev:disabled{opacity:.35;cursor:default}.chev:disabled:active{transform:none}
+#dayhex{flex:none;color:#fff}
+#dayhex .hx{width:74px;height:85px;display:block;position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.22))}
 #dayhex .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 #dayhex .hx>i{position:absolute;inset:3px;background:#5b3a24;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
-#dayhex .half{position:absolute;left:3px;right:3px;padding:0;cursor:pointer;display:flex;justify-content:center;color:inherit;z-index:2}
-#dayhex .half.up{top:3px;height:calc(50% - 3px);clip-path:polygon(50% 0,100% 25%,100% 100%,0 100%,0 25%);align-items:flex-start;padding-top:8px}
-#dayhex .half.dn{bottom:3px;height:calc(50% - 3px);clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);align-items:flex-end;padding-bottom:8px}
-#dayhex .half span{font-size:8px;line-height:1;opacity:.7;transition:opacity .15s,transform .15s}
-@media(hover:hover){#dayhex .half:hover{background:rgba(255,255,255,.14)}#dayhex .half:hover span{opacity:1;transform:scale(1.3)}}
-#dayhex .half:active{background:rgba(0,0,0,.12)}
-#dayhex .half:focus-visible{outline:none;background:rgba(255,255,255,.22)}
-#dayhex .in{position:absolute;inset:22px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
-#dayhex b{font:700 25px/1 var(--sfd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#dayhex .in{position:absolute;inset:20px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
+#dayhex b{font:700 23px/1 var(--sfd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #dayhex small{font:600 9px/1 var(--sf);text-transform:uppercase;white-space:nowrap;letter-spacing:0}
-#dayhex.idle b{font-size:19px}
+#dayhex.idle b{font-size:17px}#dayhex.pop .hx{animation:pop .22s ease-out}@keyframes pop{50%{transform:scale(1.06)}}
 .pin{display:flex;flex-direction:column;align-items:center;cursor:pointer;background:none;border:0;padding:0}
 .pin .hx{width:30px;height:34px;display:grid;place-items:center;font:600 13px var(--sf);position:relative;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
 .pin .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -79,13 +76,18 @@ a{color:inherit;text-underline-offset:2px}
 .lb{font:400 10.5px var(--sf);color:#7a7a72;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:4px}
 .lb i{width:4px;height:4px;border-radius:50%;background:#8d887c}
 .lb.sea{font:italic 400 12px var(--sf);color:#6f8f9d}.lb.reg{font:italic 400 11.5px var(--sf);color:#55524a}
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 6px;font:600 11.5px var(--sf);text-transform:uppercase;letter-spacing:.02em;color:var(--mut)}
+.gh a{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mut);text-decoration:none}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 14px;margin:0 -14px;padding:0 14px 4px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.ph{flex:none;width:132px;scroll-snap-align:start;text-decoration:none;color:var(--ink)}
+.ph .im{display:block;width:132px;height:96px;border-radius:11px;background:#e5e5ea center/cover no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ph .cap{display:block;font:500 11.5px/1.25 var(--sf);margin:5px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(hover:hover){.ph:hover .im{filter:brightness(.92)}}
 .maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
 @media(max-width:760px){body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:0 12px 16px}#hd{margin:0 -12px;padding:10px 12px 8px}h1{font-size:20px}}
 </style></head><body>
-<aside><header id="hd"><div id="ttl"><p class="sub">Italy and Malta family trip</p><h1>Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayhex" class="idle"><span class="hx"><i></i>
-<button type="button" class="half up" id="dhNext" aria-label="Next day" title="Next day"><span aria-hidden="true">▲</span></button>
-<button type="button" class="half dn" id="dhPrev" aria-label="Previous day" title="Previous day"><span aria-hidden="true">▼</span></button>
-<span class="in" aria-live="polite"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Tap ▲</small></span></span></div>
+<aside><header id="hd"><div id="ttl"><p class="sub">Italy and Malta family trip</p><h1>Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
@@ -182,16 +184,34 @@ S.forEach((s,i)=>s.d.forEach(([d],j)=>{if(i==0)return;DAYS.push({d,i,j})}));
 DAYS.sort((a,b)=>key(a.d)-key(b.d));
 let curDay=-1;
 const dh=$("dayhex");
+/* photos: Wikipedia articles; image and link are pulled live from Wikipedia */
+const HOME=["Lake Garda","Venice","Florence Cathedral","Ischia","Capri","Valletta","Gozo"];
+const PH=[["Milan Cathedral","Linate Airport"],
+ ["Riva del Garda","Lake Garda","Malcesine","Monte Baldo","Limone sul Garda","Arco, Trentino","Lake Molveno"],
+ ["Grand Canal (Venice)","St Mark's Basilica","Doge's Palace","Rialto Bridge","Burano","Murano"],
+ ["Florence Cathedral","Ponte Vecchio","Galleria dell'Accademia","Uffizi","Piazzale Michelangelo"],
+ ["Aragonese Castle","Ischia","Sant'Angelo, Ischia","Positano","Capri"],
+ ["Trevi Fountain","Pantheon, Rome","Piazza Navona","Valletta","Birgu","Mdina","Marsaxlokk"],
+ ["Cittadella (Gozo)","Ramla Bay","Dwejra","Xlendi","Comino"]];
+const WK=new Map();
+const wurl=t=>"https://en.wikipedia.org/wiki/"+encodeURIComponent(t.replace(/ /g,"_"));
+function gallery(titles){const id="g"+Math.random().toString(36).slice(2,8);
+ setTimeout(()=>titles.forEach(t=>{const el=document.querySelector(`#${id} [data-t="${CSS.escape(t)}"]`);if(!el)return;
+  const put=d=>{if(!el.isConnected)return;if(!d||!d.thumbnail){el.remove();return}
+   el.querySelector(".im").style.backgroundImage=`url("${d.thumbnail.source}")`;el.querySelector(".cap").textContent=d.title;
+   if(d.content_urls)el.href=(d.content_urls.mobile&&d.content_urls.mobile.page)||d.content_urls.desktop.page};
+  if(!WK.has(t))WK.set(t,fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_"))).then(r=>r.ok?r.json():null).catch(()=>null));
+  WK.get(t).then(put)}),0);
+ return`<div class="gh"><span>Places</span><a href="https://en.wikipedia.org" target="_blank" rel="noopener">Photos: Wikipedia</a></div><div class="gal" id="${id}">${titles.map(t=>`<a class="ph" data-t="${t}" href="${wurl(t)}" target="_blank" rel="noopener"><span class="im"></span><span class="cap">${t.replace(/ \(.*\)|, .*/,"")}</span></a>`).join("")}</div>`}
+const dayCard=(d,t,lbl)=>`<section class="day">${lbl?`<p class="dl">${lbl}</p>`:""}<h3>${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}</section>`;
 function paintHex(k){const x=DAYS[k];dh.classList.toggle("idle",k<0);
- const s=k<0?null:S[x.i];dh.querySelector(".hx>i").style.background=s?s.c:"#5b3a24";
+ const s=k<0||x.i<0?null:S[x.i];dh.querySelector(".hx>i").style.background=s?s.c:k<0?"#5b3a24":"#8a8a8a";
  dh.style.color=s?s.t:"#fff";
  $("dhTop").textContent=k<0?"Days":"Day";$("dhNum").textContent=k<0?"1–"+DAYS.length:k+1;
- $("dhDate").textContent=k<0?"Tap ▲":x.d.split(",")[0];
- dh.setAttribute("aria-label",k<0?"Trip days":`Day ${k+1}, ${x.d.split(",")[0]}${s?", "+s.n:""}`)}
-paintHex(-1);
-function showDay(k){curDay=k;if(k<0){show(-1);return}const x=DAYS[k];show(x.i,true);paintHex(k);
- if(x.i<0){p.insertAdjacentHTML("afterbegin",`<div class="dayline"><h3>Day 1 · ${x.d}</h3>${x.t}</div>`);return}
- const h=$("dd"+x.j);if(h){const c=h.closest(".day")||h;c.classList.add("hl");c.scrollIntoView({block:"start",behavior:"smooth"})}}
+ $("dhDate").textContent=k<0?"Start ›":x.d.split(",")[0];
+ $("dhPrev").disabled=k<0;$("dhNext").disabled=k>=DAYS.length-1;
+ dh.setAttribute("aria-label",k<0?"Whole trip":`Day ${k+1} of ${DAYS.length}, ${x.d.split(",")[0]}${s?", "+s.n:""}`);
+ dh.classList.remove("pop");void dh.offsetWidth;dh.classList.add("pop")}
 function zoomUI(){const z=map.getZoom(),far=z<6.2;
  lbs.forEach(({k,m})=>m.getElement().style.display=k=="near"?(z>=6.8&&z<8.5?"":"none"):(z>=7.5?"none":""));
  pins[6].getElement().style.display=far&&sel!=6?"none":"";
@@ -199,14 +219,31 @@ function zoomUI(){const z=map.getZoom(),far=z<6.2;
  const pp=pins.filter(m=>m.getElement().style.display!="none").map(m=>map.project(m.getLngLat()));
  sides.forEach(m=>{const q=map.project(m.getLngLat());m.getElement().style.display=pp.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<34)?"none":""})}
 map.on("zoom",zoomUI);map.on("moveend",zoomUI);
-function show(i,fromDay){sel=i;const s=S[i];if(!fromDay){curDay=-1;paintHex(-1)}
+/* the map only moves when the stop changes */
+function focusStop(i){const moved=sel!==i;sel=i;const s=S[i];
  pins.forEach((m,j)=>m.getElement().classList.toggle("on",j==i));
- sides.forEach(m=>m.remove());sides=[];
- if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
-if(!s){p.innerHTML=`<p class="intro">Tap the top of the hexagon for the next day, the bottom to go back, or choose a stop.</p><ol class="group">${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p class="foot">Blue links go to official sites for tickets and times; pin links open Google Maps.</p><p class="foot">Lines: long dashes road, short dashes train, dots boat, gray arc flight. Routes are approximate. May 27: fly from Dulles via Dublin.</p>`}
-else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p class="stay"></p>${s.d.map(([d,t],j)=>`<section class="day"><h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}</section>`).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}`;
- p.parentNode.scrollTop=0;map.fitBounds(s?bnd(s.z):ALL,{padding:40,duration:900});zoomUI()}
-document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(curDay+1<DAYS.length?curDay+1:-1);if(e.target.closest("#dhPrev"))return showDay(curDay<0?DAYS.length-1:curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
-document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight"||e.key=="ArrowLeft"){const n=curDay+(e.key=="ArrowRight"?1:-1);showDay(n>=DAYS.length?-1:n<-1?DAYS.length-1:n)}});
+ if(moved){sides.forEach(m=>m.remove());sides=[];
+  if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
+  map.fitBounds(s?bnd(s.z):ALL,{padding:40,duration:800})}
+ zoomUI()}
+const stayLine=s=>`<p class="stay"></p>`;
+/* whole trip, or one stop with all its days */
+function show(i){curDay=-1;paintHex(-1);const s=S[i];
+ if(!s)p.innerHTML=`<ol class="group" style="margin-top:12px">${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol>${gallery(HOME)}`;
+ else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
+ p.parentNode.scrollTop=0;focusStop(i)}
+/* one day at a time: only that day is shown, so the panel never jumps */
+function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);
+ if(x.i<0){p.innerHTML=`<button class="back" data-i="-1">Whole trip</button>${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
+ else{const s=S[x.i],[d,t]=s.d[x.j],n=s.d.length;
+  p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
+  focusStop(x.i)}
+ p.parentNode.scrollTop=0}
+document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(Math.min(curDay+1,DAYS.length-1));if(e.target.closest("#dhPrev"))return showDay(curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
+document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight")showDay(Math.min(curDay+1,DAYS.length-1));if(e.key=="ArrowLeft"&&curDay>=0)showDay(curDay-1)});
+/* on a phone, swipe the panel left or right to change day */
+let tx=null,ty=null;p.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+p.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+ if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!e.target.closest(".gal")){if(dx<0)showDay(Math.min(curDay+1,DAYS.length-1));else if(curDay>=0)showDay(curDay-1)}});
 show(-1);
 </script></body></html>
