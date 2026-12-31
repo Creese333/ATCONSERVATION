@@ -46,6 +46,12 @@ a{color:inherit;text-underline-offset:3px}
 .dh small{font:600 10px Inter,sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;margin-top:1px;white-space:nowrap}
 .dh.on .hx{transform:scale(1.25)}.dh.on .hx::before{background:var(--ink)}
 .dh:hover .hx{transform:scale(1.12)}.dh.on:hover .hx{transform:scale(1.25)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.links a{font:500 13px Inter,sans-serif;text-decoration:none;padding:3px 9px 3px 8px;border-radius:999px;border:1px solid #d6d1c4;background:#fff;line-height:1.5}
+.links a.o{border-color:#1f7f86;color:#155e63}
+.links a.o::after{content:" ↗"}
+.links a.m::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#cc3a45;margin:0 6px 1px 0}
+.links a:hover{background:#f1eee5}
 h3.hl{background:#fff3c4;margin-left:-6px;padding:2px 6px;border-radius:4px}
 .dayline{background:#fff3c4;padding:6px 10px;border-radius:6px}
 @media(max-width:760px){body{flex-direction:column}main{order:-1;height:56%;flex:none}aside{width:100%;flex:1;padding:16px}h1{font-size:32px}}
@@ -115,6 +121,28 @@ const lbs=LB.map(([o,a,t,k])=>{const e=document.createElement("div");e.className
 const pins=S.map((s,i)=>{const e=document.createElement("button");e.className="pin";e.setAttribute("aria-label",s.n);e.dataset.i=i;
  e.innerHTML=`<div class="hx"><i style="background:${s.c}"></i><b style="color:${s.t}">${i+1}</b></div><span>${s.n}</span>`;
  return new maplibregl.Marker({element:e,anchor:"top",offset:[0,-18]}).setLngLat(P[s.at]).addTo(map)});
+
+/* ideas and links per day: [label, url] = official site, [label] = opens Google Maps */
+const IDEAS={
+"May 28":[["Riva del Garda lakefront"]],
+"May 29":[["Bastione, Riva del Garda"],["Spiaggia degli Olivi, Riva del Garda"],["Rocca di Riva del Garda"]],
+"May 30":[["Torbole sul Garda"],["Castello di Arco"]],
+"May 31":[["Lake Garda ferry timetables","https://www.navigazionelaghi.it"],["Limone sul Garda"],["Castello Scaligero, Malcesine"],["Monte Baldo cable car","https://funiviedelbaldo.it/en/"]],
+"Jun 1":[["Lago di Molveno"]],
+"Jun 2":[["Cannaregio, Venice"]],
+"Jun 3":[["St. Mark’s Basilica tickets","https://tickets.basilicasanmarco.it/en/"],["Doge’s Palace","https://palazzoducale.visitmuve.it"],["Murano, Venice"],["Burano, Venice"]],
+"Jun 4":[["Duomo and dome climb","https://duomo.firenze.it"],["Ponte Vecchio, Florence"],["Piazzale Michelangelo, Florence"]],
+"Jun 5":[["Accademia (David)","https://www.galleriaaccademiafirenze.it/"],["Mercato Centrale","https://www.mercatocentrale.it/firenze/"],["Uffizi","https://www.uffizi.it/gli-uffizi"]],
+"Jun 6":[["Castello Aragonese","https://castelloaragoneseischia.com"]],
+"Jun 7":[["Sant’Angelo, Ischia"],["Spiaggia dei Maronti, Ischia"]],
+"Jun 8":[["Spiaggia Grande, Positano"]],
+"Jun 9":[["Trevi Fountain, Rome"],["Pantheon, Rome"],["Piazza Navona, Rome"]],
+"Jun 10":[["Upper Barrakka Gardens, Valletta"],["Birgu, Malta"]],
+"Jun 11":[["Gozo Channel ferry","https://www.gozochannel.com"],["Cittadella, Victoria, Gozo"],["Ramla Bay, Gozo"]],
+"Jun 12":[["Blue Lagoon, Comino"],["Dwejra Bay, Gozo"],["Xlendi, Gozo"]],
+"Jun 13":[["Marsaxlokk, Malta"],["Mdina, Malta"]]};
+const links=d=>{const k=(d.match(/(May|Jun) \d+/)||[""])[0],L=IDEAS[k];if(!L)return"";
+ return`<p class="links">${L.map(([n,u])=>u?`<a class="o" href="${u}" target="_blank" rel="noopener">${n}</a>`:`<a class="m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n)}" target="_blank" rel="noopener">${n.split(",")[0]}</a>`).join("")}</p>`};
 let sides=[];
 /* one hexagon per day, in date order */
 const MO={May:5,Jun:6},key=d=>{const m=d.match(/(May|Jun) (\d+)/);return MO[m[1]]*100+ +m[2]};
@@ -140,8 +168,8 @@ function show(i,fromDay){sel=i;const s=S[i];if(!fromDay){curDay=-1;document.quer
  pins.forEach((m,j)=>m.getElement().classList.toggle("on",j==i));
  sides.forEach(m=>m.remove());sides=[];
  if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
-if(!s){p.innerHTML=`<p class="sub">Italy and Malta family trip</p><h1>Milan to<br>Malta</h1><p class="sub">May 27 to June 14, 2027</p><p>Tap a hexagon or a stop to see its days.</p><ol>${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p>Lines: long dashes are road, short dashes are train, dots are boat, gray arc is the flight.</p><p><small>Route lines are approximate. May 27: fly from Dulles via Dublin.</small></p>`}
-else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p></p>${s.d.map(([d,t],j)=>`<h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>`).join("")}${i<6?`<p><button class="back" data-i="${i+1}">Next stop: ${S[i+1].n}</button></p>`:""}`;
+if(!s){p.innerHTML=`<p class="sub">Italy and Malta family trip</p><h1>Milan to<br>Malta</h1><p class="sub">May 27 to June 14, 2027</p><p>Tap a hexagon or a stop to see its days.</p><ol>${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol><p><small>Under each day: teal links go to official sites for tickets and times; pin links open Google Maps.</small></p><p>Lines: long dashes are road, short dashes are train, dots are boat, gray arc is the flight.</p><p><small>Route lines are approximate. May 27: fly from Dulles via Dublin.</small></p>`}
+else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p><p></p>${s.d.map(([d,t],j)=>`<h3 id="dd${j}">${d}</h3><ul>${t.split("|").map(x=>`<li>${x}</li>`).join("")}</ul>${links(d)}`).join("")}${i<6?`<p><button class="back" data-i="${i+1}">Next stop: ${S[i+1].n}</button></p>`:""}`;
  p.scrollTop=0;map.fitBounds(s?bnd(s.z):ALL,{padding:{top:90,bottom:40,left:40,right:40},duration:900});zoomUI()}
 document.addEventListener("click",e=>{const d=e.target.closest("[data-day]");if(d)return showDay(+d.dataset.day);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight"||e.key=="ArrowLeft"){const k=Math.max(0,Math.min(DAYS.length-1,(curDay<0?(e.key=="ArrowRight"?-1:1):curDay)+(e.key=="ArrowRight"?1:-1)));showDay(k)}});
