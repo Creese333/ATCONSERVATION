@@ -109,8 +109,8 @@ a{color:inherit;text-underline-offset:2px}
 #hd{order:2;border-bottom:0;border-top:.5px solid var(--sep);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #p{order:1;padding-bottom:12px}
 @media(max-width:760px){#hd{padding:10px 16px calc(8px + env(safe-area-inset-bottom,0px))}#p,#p.ov{padding-bottom:8px}}
-/* glass card behind the trip clock, over soft color washes from the stop colors */
-#p.ov{background:radial-gradient(120% 70% at 12% 18%,rgba(158,227,216,.55),transparent 60%),radial-gradient(90% 70% at 92% 40%,rgba(244,169,152,.45),transparent 62%),radial-gradient(110% 70% at 40% 100%,rgba(204,58,69,.28),transparent 60%),var(--bg)}
+/* glass card behind the trip clock, over a soft blue-to-white wash */
+#p.ov{background:radial-gradient(130% 80% at 15% 0%,rgba(122,176,230,.55),transparent 62%),radial-gradient(100% 70% at 90% 20%,rgba(160,205,240,.45),transparent 60%),linear-gradient(180deg,#dcebf9 0%,#eef5fc 55%,#fff 100%)}
 .glass{position:relative;margin:12px 0 0;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(28,28,30,.10),0 1px 2px rgba(28,28,30,.06),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);overflow:hidden}
 .glass::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 .glass .clock{position:relative;margin:0;padding:4px 2px}
