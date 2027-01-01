@@ -155,20 +155,20 @@ a{color:inherit;text-underline-offset:2px}
  main,#p{order:2!important}
  #cw{order:3!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,#d3e4f3 0%,#e3eef9 60%,var(--bg) 100%);touch-action:none;height:clamp(200px,40dvh,340px)}
  #cw>.glass{flex-direction:column}
- .swipe{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 8px;font:500 11.5px/1 var(--sf);color:var(--mut)}
- .swipe span{color:var(--blue);font-size:15px;font-weight:600;animation:sw 2.4s ease-in-out infinite}
+ .swipe{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 0 10px;font:500 13.5px/1 var(--sf);color:#5a5a5f}
+ .swipe span{color:var(--blue);font-size:20px;font-weight:700;line-height:1;animation:sw 2.4s ease-in-out infinite}
  .swipe span:first-child{animation-name:swl}
- @keyframes sw{0%,60%,100%{transform:none}30%{transform:translateX(3px)}}
- @keyframes swl{0%,60%,100%{transform:none}30%{transform:translateX(-3px)}}
+ @keyframes sw{0%,60%,100%{transform:none}30%{transform:translateX(4px)}}
+ @keyframes swl{0%,60%,100%{transform:none}30%{transform:translateX(-4px)}}
  body.det #cw{height:clamp(124px,19dvh,160px)}
- #cw.compact>.glass{flex-direction:row;align-items:center;padding:6px 6px 6px 4px}
- #cw.compact>.glass>.clock{flex:none;height:100%;width:auto;aspect-ratio:1;padding:0}
+ #cw.compact>.glass{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;column-gap:4px;padding:6px 10px 8px 4px}
+ #cw.compact>.glass>.clock{grid-row:1/3;height:100%;width:auto;aspect-ratio:1;padding:0;min-height:0}
  #cw.compact .cl,#cw.compact .cd,#cw.compact #ccen{display:none}
- #cw.compact .cinfo{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;padding-left:6px}
+ #cw.compact .cinfo{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:6px}
  #cw.compact .cinfo b{font:600 11.5px var(--sf);text-transform:uppercase;letter-spacing:.02em;color:var(--blue)}
  #cw.compact .cinfo span:nth-child(2){font:700 21px/1.15 var(--sfd);color:var(--ink,#1c1c1e)}
  #cw.compact .cinfo span:nth-child(3){font:500 14px/1.2 var(--sf);color:var(--ink,#1c1c1e);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #cw.compact .swipe{position:absolute;right:12px;bottom:8px;margin:0}
+ #cw.compact .swipe{justify-content:flex-start;margin:0 0 0 6px;font-size:12.5px;gap:8px}#cw.compact .swipe span{font-size:18px}
  #cw.compact .dseg{stroke-width:11}#cw.compact .dseg.on{stroke-width:17}
  #cw.nudge>.glass{animation:ng .25s ease-out}@keyframes ng{from{transform:scale(.985)}to{transform:none}}
 }
