@@ -103,6 +103,8 @@ a{color:inherit;text-underline-offset:2px}
 .clock .cbig{font:700 24px var(--sfd);fill:var(--ink,#1c1c1e);letter-spacing:-.02em}
 .clock .cgo{font:600 11.5px var(--sf);fill:var(--blue)}
 .clock .cc{cursor:pointer}
+#p.ov>.clock{margin:12px 0 0}
+@media(max-width:760px){main{height:46%}#p.ov{overflow:hidden;display:flex;flex-direction:column;touch-action:none;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#p.ov>.clock{flex:1 1 0;min-height:0;height:100%;width:100%;margin:6px 0 0}#p.ov>.gh,#p.ov>.gal{display:none}}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" data-i="-1" aria-label="Show the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span></p><h1 data-i="-1">Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
@@ -265,12 +267,12 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
   o+=`<text x="${lx}" y="${ly-6}" text-anchor="${an}" class="cl">${rep?"Back to "+s.n:s.n}</text><text x="${lx}" y="${ly+8}" text-anchor="${an}" class="cd">${lab}</text></g>`});
  o+=`<g class="cc" data-k="0"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo">Start ›</text></g></svg>`;
  return o}
-function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);const s=S[i];
+function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);p.classList.toggle("ov",i<0);const s=S[i];
  if(!s)p.innerHTML=clock()+gallery(HOME);
  else p.innerHTML=`<h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
  p.scrollTop=0;focusStop(i)}
 /* one day at a time: only that day is shown, so the panel never jumps */
-function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);$("hd").classList.add("zoomed");
+function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);$("hd").classList.add("zoomed");p.classList.remove("ov");
  if(x.i<0){p.innerHTML=`${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
  else{const s=S[x.i],[d,t]=s.d[x.j],n=s.d.length;
   p.innerHTML=`<h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
