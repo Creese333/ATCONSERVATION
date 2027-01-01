@@ -245,18 +245,19 @@ function focusStop(i){const moved=sel!==i;sel=i;const s=S[i];
 const stayLine=s=>`<p class="stay"></p>`;
 /* whole trip, or one stop with all its days */
 
-/* overview: the trip as a hexagon clock; Milan arrival at 12 o'clock, then day by day clockwise */
-function clock(){const N=DAYS.length,C=[190,152],R=88,V=[...Array(7)].map((_,j)=>[C[0]+R*Math.sin(j*Math.PI/3),C[1]-R*Math.cos(j*Math.PI/3)]);
+/* overview: the trip as a hexagon clock; home at 12 o'clock, then day by day clockwise back home */
+function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=>[C[0]+R*Math.sin(j*Math.PI/3),C[1]-R*Math.cos(j*Math.PI/3)]);
  const pt=t=>{t=((t%1)+1)%1;const e=Math.min(5,Math.floor(t*6)),f=t*6-e;return[V[e][0]+(V[e+1][0]-V[e][0])*f,V[e][1]+(V[e+1][1]-V[e][1])*f]};
- const T=k=>(k-1)/N;/* day k starts here; day 1 sits just before 12 o'clock */
+ const T=k=>k/N;/* day k starts here; day 1 leaves home at 12 o'clock */
  const seg=(a,b)=>{const q=[pt(a)];for(let j=-1;j<7;j++){const v=j/6;if(v>a&&v<b)q.push(V[(j+6)%6])}q.push(pt(b));return q.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")};
- const g=.05/N;let o=`<svg class="clock" viewBox="0 0 380 304" role="img" aria-label="Trip clock: ${N} days, stops in order clockwise">`;
+ const g=.05/N;let o=`<svg class="clock" viewBox="0 0 402 304" role="img" aria-label="Trip clock: ${N} days, stops in order clockwise">`;
  o+=`<polygon points="${V.slice(0,6).map(p=>p.join(",")).join(" ")}" fill="#fff"/>`;
  DAYS.forEach((x,k)=>{const s=S[x.i],c=s?s.c:"#c7c7cc";o+=`<polyline class="dseg" data-k="${k}" points="${seg(T(k)+g,T(k+1)-g)}" stroke="${c}"><title>Day ${k+1}: ${x.d}</title></polyline>`});
  const runs=[];DAYS.forEach((x,k)=>{if(x.i<0)return;const r=runs[runs.length-1];if(r&&r.i==x.i&&r.b==k)r.b=k+1;else runs.push({i:x.i,a:k,b:k+1})});
  const md=d=>(d.match(/(May|Jun) \d+/)||[""])[0],dl=r=>{const a=md(DAYS[r.a].d),z=md(DAYS[Math.min(r.b,N-1)].d);return r.b-r.a<2&&r.b>=N?a:a+" – "+z.replace(/^(\w+) /,(m,w)=>a.startsWith(w)?"":w+" ")};
- const pins=[{i:0,t:0,lab:"May 28, arrive"}];const seen={};
- runs.forEach(r=>{pins.push({i:r.i,t:(T(r.a)+T(r.b))/2,lab:dl(r),rep:seen[r.i]});seen[r.i]=1});
+ const pins=[{i:0,t:T(1),lab:"May 28, arrive"}];const seen={};
+ runs.forEach(r=>{if(!seen[r.i])pins.push(seen[r.i]={i:r.i,t:(T(r.a)+T(r.b))/2,lab:dl(r)});else seen[r.i].lab+=", "+dl(r).replace(/^Jun /,"")});
+ {const [x,y]=V[0];o+=`<g class="chome"><circle cx="${x}" cy="${y}" r="12" fill="#1c1c1e" stroke="#fff" stroke-width="2"/><path d="M${x-5.5} ${y+.5}L${x} ${y-5}L${x+5.5} ${y+.5}M${x-3.8} ${y-1}V${y+5}H${x+3.8}V${y-1}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><text x="${x-16}" y="${y-14}" text-anchor="end" class="cl">Home</text><text x="${x-16}" y="${y}" text-anchor="end" class="cd">Shepherdstown, WV</text></g>`}
  pins.forEach(({i,t,lab,rep})=>{const s=S[i],[x,y]=pt(t),dx=x-C[0],dy=y-C[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
   const lx=C[0]+ux*(R+22),ly=C[1]+uy*(R+18)+(uy<-.8?-6:uy>.8?10:4),an=ux>.3?"start":ux<-.3?"end":"middle";
   const sz=11,hp=[...Array(6)].map((_,j)=>`${(x+sz*Math.sin(j*Math.PI/3)).toFixed(1)},${(y-sz*Math.cos(j*Math.PI/3)).toFixed(1)}`).join(" ");
