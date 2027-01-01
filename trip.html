@@ -99,7 +99,7 @@ a{color:inherit;text-underline-offset:2px}
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
 <script>
-const P={LIN:[9.277,45.445],DES:[10.54,45.47],RIV:[10.842,45.885],LIM:[10.792,45.813],MAL:[10.809,45.764],MOL:[10.963,46.142],PES:[10.689,45.439],VEN:[12.321,45.441],FLR:[11.248,43.776],ROM:[12.5,41.901],FCO:[12.239,41.8],NAP:[14.258,40.84],ISC:[13.943,40.742],POS:[14.485,40.628],VLT:[14.515,35.899],GOZ:[14.24,36.044],COM:[14.323,36.013],MXK:[14.544,35.842]};
+const P={LIN:[9.277,45.445],DES:[10.54,45.47],RIV:[10.842,45.885],LIM:[10.792,45.813],MAL:[10.809,45.764],MOL:[10.963,46.142],PES:[10.689,45.439],VEN:[12.321,45.441],FLR:[11.248,43.776],ROM:[12.5,41.901],FCO:[12.239,41.8],NAP:[14.258,40.84],ISC:[13.943,40.742],POS:[14.485,40.628],LAC:[13.889,40.756],VLT:[14.515,35.899],GOZ:[14.24,36.044],COM:[14.323,36.013],MXK:[14.544,35.842]};
 const pr=([o,a])=>[o*100,-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))*180/Math.PI*100];
 /* route: type, points */
 const R=[["car","LIN","RIV"],["boat","RIV","DES"],["car","DES","PES"],["rail","PES","VEN"],["rail","VEN","FLR"],["rail","FLR","ROM","NAP"],["boat","NAP","ISC"],["boat","ISC","POS"],["rail","NAP","ROM"],["rail","ROM","FCO"],["air","FCO","VLT"],["boat","VLT","GOZ"]];
@@ -118,9 +118,9 @@ const S=[
 {n:"Florence",at:"FLR",c:"#f2a99c",t:"#47150f",w:"Jun 4 – 6, 2 nights",z:[9.8,44.6,12.8,43],d:[
 ["Fri Jun 4","11:26 train from Venice, arrive 1:39 (booked)|Duomo, Ponte Vecchio, Piazzale Michelangelo"],
 ["Sat Jun 5","Accademia first thing|Mercato Centrale, then the dome or the Uffizi"]]},
-{n:"Ischia",at:"ISC",c:"#e06a68",t:"#2b0506",w:"Jun 6 – 9, 3 nights",z:[13.6,41.05,14.75,40.4],side:[["NAP","Naples"],["POS","Positano"]],d:[
+{n:"Ischia",at:"ISC",c:"#e06a68",t:"#2b0506",w:"Jun 6 – 9, 3 nights",z:[13.6,41.05,14.75,40.4],side:[["NAP","Naples"],["POS","Positano"],["LAC","Lacco Ameno"]],d:[
 ["Sun Jun 6","9:14 train from Florence, arrive Naples 12:13 (booked)|2:35 ferry from Beverello, arrive 3:25 (booked)|Castello Aragonese"],
-["Mon Jun 7","Beach day: Sant’Angelo and Maronti"],
+["Mon Jun 7","Beach day: Sant’Angelo and Maronti|Idea: San Montano necropolis in Lacco Ameno, where Nestor’s Cup was found, and the cup itself at the Villa Arbusto museum"],
 ["Tue Jun 8","9:20 boat to Positano, arrive 11:00 (booked)|3:35 boat back, arrive 5:40 (booked)"]]},
 {n:"Malta",at:"VLT",c:"#cc3a45",t:"#fff",w:"Jun 9 – 11 and Jun 13 – 14",z:[11.2,42.4,15.8,35.4],side:[["ROM","Rome"],["FCO","Fiumicino"]],d:[
 ["Wed Jun 9, via Rome","About 8:00 ferry to Naples (not booked yet)|About 10:00 train, reaching Roma Termini 11:15; drop bags|3 hours in Rome: Trevi, Pantheon, Piazza Navona|Leave Termini by 2:30|About 5:30 flight to Malta (not booked yet)"],
@@ -174,7 +174,7 @@ const IDEAS={
 "Jun 4":[["Duomo and dome climb","https://duomo.firenze.it"],["Ponte Vecchio, Florence"],["Piazzale Michelangelo, Florence"]],
 "Jun 5":[["Accademia (David)","https://www.galleriaaccademiafirenze.it/"],["Mercato Centrale","https://www.mercatocentrale.it/firenze/"],["Uffizi","https://www.uffizi.it/gli-uffizi"]],
 "Jun 6":[["Castello Aragonese","https://castelloaragoneseischia.com"]],
-"Jun 7":[["Sant’Angelo, Ischia"],["Spiaggia dei Maronti, Ischia"]],
+"Jun 7":[["Sant’Angelo, Ischia"],["Spiaggia dei Maronti, Ischia"],["Necropoli di San Montano, Lacco Ameno"],["Pithecusae museum (Nestor’s Cup)","https://www.pithecusae.it/en/"],["About Nestor’s Cup","https://en.wikipedia.org/wiki/Nestor%27s_Cup_(Pithekoussai)"]],
 "Jun 8":[["Spiaggia Grande, Positano"]],
 "Jun 9":[["Trevi Fountain, Rome"],["Pantheon, Rome"],["Piazza Navona, Rome"]],
 "Jun 11":[["Gozo Channel ferry","https://www.gozochannel.com"]],
@@ -195,7 +195,7 @@ const PH=[["Milan Cathedral","Linate Airport"],
  ["Riva del Garda","Lake Garda","Malcesine","Monte Baldo","Limone sul Garda","Arco, Trentino","Lake Molveno"],
  ["Grand Canal (Venice)","St Mark's Basilica","Doge's Palace","Rialto Bridge","Burano","Murano"],
  ["Florence Cathedral","Ponte Vecchio","Galleria dell'Accademia","Uffizi","Piazzale Michelangelo"],
- ["Aragonese Castle","Ischia","Sant'Angelo, Ischia","Positano","Capri"],
+ ["Aragonese Castle","Ischia","Sant'Angelo, Ischia","Nestor's Cup (Pithekoussai)","Lacco Ameno","Positano","Capri"],
  ["Trevi Fountain","Pantheon, Rome","Piazza Navona","Malta","Valletta"],
  ["Gozo","Mġarr, Gozo"]];
 const WK=new Map();
