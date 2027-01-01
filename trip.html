@@ -181,6 +181,7 @@ a{color:inherit;text-underline-offset:2px}
 #p>.sc{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px 12px}
 #p>.sc{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent)}
 #p>.gh{flex:none;margin:14px 2px 8px}
+#p>.next.lockd{flex:none;margin:6px 0 0}
 #p>.gal{flex:none;padding-bottom:6px}
 .ph{width:144px;max-width:none}
 .ph .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:18px;line-height:18px}
@@ -356,7 +357,7 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
 /* photos grow to fill whatever room is left under the day's text */
 function fitGal(){/* details scroll in their own area; the photo block stays locked at the bottom */
  const gh=p.querySelector(":scope>.gh");if(!gh||p.classList.contains("ov"))return;const sc=document.createElement("div");sc.className="sc";
- while(p.firstChild!==gh)sc.appendChild(p.firstChild);p.insertBefore(sc,gh);return;const g=p.querySelector(".gal");if(!g||p.classList.contains("ov"))return;p.style.setProperty("--phh","120px");
+ while(p.firstChild!==gh)sc.appendChild(p.firstChild);p.insertBefore(sc,gh);sc.querySelectorAll(":scope>.next").forEach(b=>{b.classList.add("lockd");p.insertBefore(b,gh)});return;const g=p.querySelector(".gal");if(!g||p.classList.contains("ov"))return;p.style.setProperty("--phh","120px");
  const last=p.lastElementChild,pb=parseFloat(getComputedStyle(p).paddingBottom)||0,free=p.clientHeight-pb-(last.getBoundingClientRect().bottom-p.getBoundingClientRect().top+p.scrollTop);const cap=Math.min(300,(p.clientWidth-80)*.75);p.style.setProperty("--phh",Math.round(Math.max(120,Math.min(cap,120+free-4)))+"px")}
 addEventListener("resize",()=>fitGal());
 /* navigation: leaving the overview adds one history entry, so the phone's back gesture returns to the full trip */
