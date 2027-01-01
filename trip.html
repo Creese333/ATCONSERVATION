@@ -150,6 +150,28 @@ a{color:inherit;text-underline-offset:2px}
  body.det #mapbtn{display:inline-block}
  #hd.zoomed #tag{display:none}
 }
+.cinfo,.swipe{display:none}
+@media(max-width:760px){
+ main,#p{order:2!important}
+ #cw{order:3!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,#d3e4f3 0%,#e3eef9 60%,var(--bg) 100%);touch-action:none;height:clamp(200px,40dvh,340px)}
+ #cw>.glass{flex-direction:column}
+ .swipe{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 8px;font:500 11.5px/1 var(--sf);color:var(--mut)}
+ .swipe span{color:var(--blue);font-size:15px;font-weight:600;animation:sw 2.4s ease-in-out infinite}
+ .swipe span:first-child{animation-name:swl}
+ @keyframes sw{0%,60%,100%{transform:none}30%{transform:translateX(3px)}}
+ @keyframes swl{0%,60%,100%{transform:none}30%{transform:translateX(-3px)}}
+ body.det #cw{height:clamp(124px,19dvh,160px)}
+ #cw.compact>.glass{flex-direction:row;align-items:center;padding:6px 6px 6px 4px}
+ #cw.compact>.glass>.clock{flex:none;height:100%;width:auto;aspect-ratio:1;padding:0}
+ #cw.compact .cl,#cw.compact .cd,#cw.compact #ccen{display:none}
+ #cw.compact .cinfo{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;padding-left:6px}
+ #cw.compact .cinfo b{font:600 11.5px var(--sf);text-transform:uppercase;letter-spacing:.02em;color:var(--blue)}
+ #cw.compact .cinfo span:nth-child(2){font:700 21px/1.15 var(--sfd);color:var(--ink,#1c1c1e)}
+ #cw.compact .cinfo span:nth-child(3){font:500 14px/1.2 var(--sf);color:var(--ink,#1c1c1e);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #cw.compact .swipe{position:absolute;right:12px;bottom:8px;margin:0}
+ #cw.compact .dseg{stroke-width:11}#cw.compact .dseg.on{stroke-width:17}
+ #cw.nudge>.glass{animation:ng .25s ease-out}@keyframes ng{from{transform:scale(.985)}to{transform:none}}
+}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" aria-label="Back to the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span><button id="mapbtn" aria-pressed="false">Map</button></p><h1><button id="ttlh" type="button">Milan to Malta</button></h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
@@ -314,7 +336,7 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
   o+=`<text x="${lx}" y="${ly-6}" text-anchor="${an}" class="cl">${rep?"Back to "+s.n:s.n}</text><text x="${lx}" y="${ly+8}" text-anchor="${an}" class="cd">${lab}</text></g>`});
  HANDS=DAYS.map((_,k)=>pt((T(k)+T(k+1))/2));CC=C;
  o+=`<circle id="cnow" cx="${C[0]}" cy="${C[1]}" r="7"/>`;
- o+=`<g class="cc" id="ccen"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig" id="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd" id="csub">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo" id="cgo">Start ›</text></g></svg></div>`;
+ o+=`<g class="cc" id="ccen"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig" id="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd" id="csub">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo" id="cgo">Start ›</text></g></svg><div class="cinfo"><b id="ciDay"></b><span id="ciDate"></span><span id="ciStop"></span></div><p class="swipe"><span>‹</span> Swipe to step through the days <span>›</span></p></div>`;
  return o}
 /* photos grow to fill whatever room is left under the day's text */
 function fitGal(){const g=p.querySelector(".gal");if(!g||p.classList.contains("ov"))return;p.style.setProperty("--phh","120px");
@@ -326,7 +348,11 @@ function leaving(){if(!pushed){try{history.pushState({v:1},"")}catch(e){}pushed=
 function goHome(){if(pushed){pushed=false;try{history.back();return}catch(e){}}show(-1)}
 addEventListener("popstate",()=>{pushed=false;if(curDay>=0||$("hd").classList.contains("zoomed"))show(-1)});
 /* point the clock at the day being viewed */
-function markClock(k){const cw=$("cw");cw.classList.toggle("day",k>=0);cw.querySelectorAll(".dseg").forEach(e=>e.classList.toggle("on",+e.dataset.k==k));
+function markClock(k,si=-1){const cw=$("cw"),svg=cw.querySelector("svg"),compact=(k>=0||si>=0)&&matchMedia("(max-width:760px)").matches;
+ cw.classList.toggle("compact",compact);if(svg)svg.setAttribute("viewBox",compact?`${CC[0]-104} ${CC[1]-104} 208 208`:"0 0 402 304");
+ if(k>=0){const x0=DAYS[k],st=x0.i>=0?S[x0.i]:null;$("ciDay").textContent="Day "+(k+1)+" of "+DAYS.length;$("ciDate").textContent=x0.d.split(",")[0];$("ciStop").textContent=st?st.n:"Travel day";$("ciStop").style.color=st?"":"#8a8a8e"}
+ if(k<0&&si>=0){const st=S[si];$("ciDay").textContent="Stop "+(si+1)+" of "+S.length;$("ciDate").textContent=st.n;$("ciStop").textContent=SHORT[si].replace("<br>"," · ");$("ciStop").style.color=""}
+ cw.classList.toggle("day",k>=0);cw.querySelectorAll(".dseg").forEach(e=>e.classList.toggle("on",k>=0?+e.dataset.k==k:si>=0&&DAYS[+e.dataset.k].i==si));
  const h=$("cnow");if(!h)return;const [x,y]=k>=0?HANDS[k]:CC;h.setAttribute("cx",x.toFixed(1));h.setAttribute("cy",y.toFixed(1));
  const x0=DAYS[k];$("cbig").textContent=k>=0?"Day "+(k+1):DAYS.length+" days";
  $("csub").textContent=k>=0?x0.d.split(",")[0]:"May 27 – Jun 14";$("cgo").textContent=k>=0?"‹ Full trip":"Start ›"}
@@ -335,7 +361,7 @@ function setMode(det){document.body.classList.toggle("det",det);if(!det)setMapVi
 function setMapView(on){document.body.classList.toggle("showmap",on);const b=$("mapbtn");b.setAttribute("aria-pressed",on);b.textContent=on?"Details":"Map";
  requestAnimationFrame(()=>{map.resize();if(on){const k=curDay,i=k>=0?DAYS[k].i:sel;map.fitBounds(i>=0&&S[i]?bnd(S[i].z):ALL,{padding:40,duration:0})}})}
 function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);if(i>=0)leaving();p.classList.toggle("ov",i<0);const s=S[i];
- markClock(-1);setMode(i>=0);
+ markClock(-1,i);setMode(i>=0);
  if(!s)p.innerHTML=gallery(HOME);
  else p.innerHTML=`<h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
  p.scrollTop=0;fitGal();focusStop(i)}
@@ -348,7 +374,10 @@ function showDay(k){if(k<0)return goHome();curDay=k;const x=DAYS[k];paintHex(k);
  p.scrollTop=0;fitGal()}
 document.addEventListener("click",e=>{if(e.target.closest("#mapbtn"))return setMapView(!document.body.classList.contains("showmap"));if(e.target.closest("#ccen"))return curDay>=0||$("hd").classList.contains("zoomed")?goHome():showDay(0);if(e.target.closest("#full,#ttlh"))return $("hd").classList.contains("zoomed")?goHome():null;if(e.target.closest("#dayhex"))return $("hd").classList.contains("zoomed")?goHome():showDay(0);const dk=e.target.closest("[data-k]");if(dk)return showDay(+dk.dataset.k);if(e.target.closest("#dhNext"))return showDay(Math.min(curDay+1,DAYS.length-1));if(e.target.closest("#dhPrev"))return curDay<=0?goHome():showDay(curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight")showDay(Math.min(curDay+1,DAYS.length-1));if(e.key=="ArrowLeft"&&curDay>=0)curDay==0?goHome():showDay(curDay-1);if(e.key=="Escape"&&$("hd").classList.contains("zoomed"))goHome()});
-/* on a phone, swipe the panel left or right to change day */
+/* on a phone, swipe the panel or the clock left or right to change day */
+{let cx=null,cy=null;const cw=$("cw");cw.addEventListener("touchstart",e=>{cx=e.touches[0].clientX;cy=e.touches[0].clientY},{passive:true});
+ cw.addEventListener("touchend",e=>{if(cx==null)return;const dx=e.changedTouches[0].clientX-cx,dy=e.changedTouches[0].clientY-cy;cx=null;
+  if(Math.abs(dx)>36&&Math.abs(dx)>1.5*Math.abs(dy)){e.preventDefault();if(dx<0)showDay(Math.min(curDay+1,DAYS.length-1));else if(curDay>=0)showDay(curDay-1);cw.classList.remove("nudge");void cw.offsetWidth;cw.classList.add("nudge")}},{passive:false})}
 let tx=null,ty=null;p.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 p.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
  if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!e.target.closest(".gal")){if(dx<0)showDay(Math.min(curDay+1,DAYS.length-1));else if(curDay>=0)showDay(curDay-1)}});
