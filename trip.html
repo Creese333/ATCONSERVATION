@@ -173,13 +173,31 @@ a{color:inherit;text-underline-offset:2px}
  #cw.nudge>.glass{animation:ng .25s ease-out}@keyframes ng{from{transform:scale(.985)}to{transform:none}}
 }
 .stophd{margin:16px 0 6px;padding:10px 12px 10px 14px;border-radius:12px;background:color-mix(in srgb,var(--sc) 14%,#fff);border-left:5px solid var(--sc)}
-.stophd h2{margin:6px 0 2px}
+.stophd h2{margin:0;display:inline;vertical-align:middle}
+.stophd .stopno{vertical-align:middle;margin-right:8px}
+.stophd .sdates{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stophd{min-width:0}
+.stophd .stay{margin:3px 0 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p>.stophd{margin:12px 0 0;padding:9px 12px 9px 12px}
 .stopno{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--sc);color:var(--st);font:700 11.5px/1.2 var(--sf);letter-spacing:.04em;text-transform:uppercase}
 .sdates{margin:0;font:600 15px/1.3 var(--sf);color:#3a3a3c}
 /* locked photo block: details scroll above it, photos always in the same place */
 #p:not(.ov){display:flex;flex-direction:column;overflow:hidden}
-#p>.sc{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px 12px}
-#p>.sc{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent)}
+#p>.scw{position:relative;flex:1 1 auto;min-height:56px;display:flex;margin-top:10px}
+.scw>.sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 4px}
+.scw>.sc::-webkit-scrollbar{display:none}
+.scw>.sc>.day:last-child{margin-bottom:0}
+.scw.ovf>.sc{padding-right:12px}
+.sbar{position:absolute;top:2px;right:1px;bottom:2px;width:4px;border-radius:2px;background:rgba(60,60,67,.12);opacity:0;transition:opacity .2s}
+.sbar i{position:absolute;left:0;top:0;width:4px;border-radius:2px;background:rgba(60,60,67,.55);transition:transform .05s linear}
+.scw.ovf .sbar{opacity:1}
+.more{position:absolute;right:16px;bottom:6px;display:none;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;background:rgba(0,122,255,.92);color:#fff;font:600 12.5px/1 var(--sf);box-shadow:0 4px 12px rgba(0,122,255,.3);animation:bob 1.8s ease-in-out infinite}
+.more span{font-size:15px;line-height:.6}
+.scw.ovf:not(.atend) .more{display:inline-flex}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(2px)}}
+.scw.ovf:not(.atend)>.sc{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent)}
+.scw.ovf:not(.attop):not(.atend)>.sc{-webkit-mask-image:linear-gradient(180deg,transparent,#000 18px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,transparent,#000 18px,#000 calc(100% - 36px),transparent)}
+.scw.ovf.atend:not(.attop)>.sc{-webkit-mask-image:linear-gradient(180deg,transparent,#000 18px);mask-image:linear-gradient(180deg,transparent,#000 18px)}
 #p>.gh{flex:none;margin:14px 2px 8px}
 #p>.next.lockd{flex:none;margin:6px 0 0}
 #p>.gal{flex:none;padding-bottom:6px}
@@ -198,7 +216,7 @@ const pr=([o,a])=>[o*100,-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))*180/Math.P
 /* route: type, points */
 const R=[["air","DUB","LIN"],["car","LIN","RIV"],["boat","RIV","DES"],["car","DES","PES"],["rail","PES","VEN"],["rail","VEN","FLR"],["rail","FLR","ROM","NAP"],["boat","NAP","ISC"],["boat","ISC","POS"],["rail","NAP","ROM"],["rail","ROM","FCO"],["air","FCO","VLT"],["boat","VLT","GOZ"]];
 const S=[
-{n:"Dublin",at:"DUB",c:"#5e8c6a",t:"#ffffff",w:"May 27 – 28, overnight flight and connection",z:[-7.4,54.0,-5.2,52.9],note:"Overnight on the plane, connecting at Dublin Airport",d:[
+{n:"Dublin",at:"DUB",c:"#5e8c6a",t:"#ffffff",w:"May 27 – 28, overnight flight",z:[-7.4,54.0,-5.2,52.9],note:"Overnight on the plane, connecting at Dublin Airport",d:[
 ["Thu May 27","Fly from Dulles at 5:15 pm, overnight to Dublin|Connect at Dublin Airport Friday morning for the flight to Linate"]]},
 {n:"Milan",at:"LIN",c:"#d9f3ee",t:"#173b36",w:"May 28, arrival at Linate",z:[8.6,46.25,11.3,45.1],d:[
 ["Fri May 28","Land at Linate 10:40 from Dublin|Passport control|Meet the booked transfer to Riva, about 3 hours"]]},
@@ -357,7 +375,14 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
 /* photos grow to fill whatever room is left under the day's text */
 function fitGal(){/* details scroll in their own area; the photo block stays locked at the bottom */
  const gh=p.querySelector(":scope>.gh");if(!gh||p.classList.contains("ov"))return;const sc=document.createElement("div");sc.className="sc";
- while(p.firstChild!==gh)sc.appendChild(p.firstChild);p.insertBefore(sc,gh);sc.querySelectorAll(":scope>.next").forEach(b=>{b.classList.add("lockd");p.insertBefore(b,gh)});return;const g=p.querySelector(".gal");if(!g||p.classList.contains("ov"))return;p.style.setProperty("--phh","120px");
+ while(p.firstChild!==gh)sc.appendChild(p.firstChild);
+ const w=document.createElement("div");w.className="scw";w.innerHTML='<div class="sbar"><i></i></div><button class="more" type="button" aria-label="Scroll for more">More <span>⌄</span></button>';w.prepend(sc);p.insertBefore(w,gh);
+ const hd2=sc.querySelector(":scope>.stophd"),st=sc.querySelector(":scope>.stay");if(hd2)p.insertBefore(hd2,w);if(hd2&&st)hd2.appendChild(st);
+ sc.querySelectorAll(":scope>.next").forEach(b=>{b.classList.add("lockd");p.insertBefore(b,gh)});
+ const upd=()=>{const h=sc.scrollHeight,c=sc.clientHeight,t=sc.scrollTop,ov=h>c+2;w.classList.toggle("ovf",ov);w.classList.toggle("attop",t<4);w.classList.toggle("atend",t+c>=h-4);
+  if(ov){const th=Math.max(24,c*c/h),y=(c-th)*t/(h-c);w.querySelector(".sbar i").style.cssText=`height:${th}px;transform:translateY(${y}px)`}};
+ sc.addEventListener("scroll",upd,{passive:true});w.querySelector(".more").addEventListener("click",()=>sc.scrollBy({top:sc.clientHeight*.7,behavior:"smooth"}));
+ requestAnimationFrame(upd);setTimeout(upd,300);return;const g=p.querySelector(".gal");if(!g||p.classList.contains("ov"))return;p.style.setProperty("--phh","120px");
  const last=p.lastElementChild,pb=parseFloat(getComputedStyle(p).paddingBottom)||0,free=p.clientHeight-pb-(last.getBoundingClientRect().bottom-p.getBoundingClientRect().top+p.scrollTop);const cap=Math.min(300,(p.clientWidth-80)*.75);p.style.setProperty("--phh",Math.round(Math.max(120,Math.min(cap,120+free-4)))+"px")}
 addEventListener("resize",()=>fitGal());
 /* navigation: leaving the overview adds one history entry, so the phone's back gesture returns to the full trip */
