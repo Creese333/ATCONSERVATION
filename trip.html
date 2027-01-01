@@ -109,6 +109,13 @@ a{color:inherit;text-underline-offset:2px}
 #hd{order:2;border-bottom:0;border-top:.5px solid var(--sep);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #p{order:1;padding-bottom:12px}
 @media(max-width:760px){#hd{padding:10px 16px calc(8px + env(safe-area-inset-bottom,0px))}#p,#p.ov{padding-bottom:8px}}
+/* glass card behind the trip clock, over soft color washes from the stop colors */
+#p.ov{background:radial-gradient(120% 70% at 12% 18%,rgba(158,227,216,.55),transparent 60%),radial-gradient(90% 70% at 92% 40%,rgba(244,169,152,.45),transparent 62%),radial-gradient(110% 70% at 40% 100%,rgba(204,58,69,.28),transparent 60%),var(--bg)}
+.glass{position:relative;margin:12px 0 0;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(28,28,30,.10),0 1px 2px rgba(28,28,30,.06),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.glass .clock{position:relative;margin:0;padding:4px 2px}
+#p.ov>.glass{margin-top:12px}
+@media(max-width:760px){#p.ov>.glass{flex:1 1 0;min-height:0;display:flex;margin:10px 0 0}#p.ov>.glass>.clock{flex:1;min-height:0;height:100%;width:100%}}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" data-i="-1" aria-label="Show the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span></p><h1 data-i="-1">Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
@@ -256,8 +263,8 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
  const pt=t=>{t=((t%1)+1)%1;const e=Math.min(5,Math.floor(t*6)),f=t*6-e;return[V[e][0]+(V[e+1][0]-V[e][0])*f,V[e][1]+(V[e+1][1]-V[e][1])*f]};
  const T=k=>k/N;/* day k starts here; day 1 leaves home at 12 o'clock */
  const seg=(a,b)=>{const q=[pt(a)];for(let j=-1;j<7;j++){const v=j/6;if(v>a&&v<b)q.push(V[(j+6)%6])}q.push(pt(b));return q.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")};
- const g=.05/N;let o=`<svg class="clock" viewBox="0 0 402 304" role="img" aria-label="Trip clock: ${N} days, stops in order clockwise">`;
- o+=`<polygon points="${V.slice(0,6).map(p=>p.join(",")).join(" ")}" fill="#fff"/>`;
+ const g=.05/N;let o=`<div class="glass"><svg class="clock" viewBox="0 0 402 304" role="img" aria-label="Trip clock: ${N} days, stops in order clockwise">`;
+ o+=`<defs><linearGradient id="gl" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><filter id="ds" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1c1c1e" flood-opacity=".12"/></filter></defs><polygon points="${V.slice(0,6).map(p=>p.join(",")).join(" ")}" fill="url(#gl)" stroke="url(#gs)" stroke-width="1.5" filter="url(#ds)"/>`;
  DAYS.forEach((x,k)=>{const s=S[x.i],c=s?s.c:"#c7c7cc";o+=`<polyline class="dseg" data-k="${k}" points="${seg(T(k)+g,T(k+1)-g)}" stroke="${c}"><title>Day ${k+1}: ${x.d}</title></polyline>`});
  const runs=[];DAYS.forEach((x,k)=>{if(x.i<0)return;const r=runs[runs.length-1];if(r&&r.i==x.i&&r.b==k)r.b=k+1;else runs.push({i:x.i,a:k,b:k+1})});
  const md=d=>(d.match(/(May|Jun) \d+/)||[""])[0],dl=r=>{const a=md(DAYS[r.a].d),z=md(DAYS[Math.min(r.b,N-1)].d);return r.b-r.a<2&&r.b>=N?a:a+" – "+z.replace(/^(\w+) /,(m,w)=>a.startsWith(w)?"":w+" ")};
@@ -269,7 +276,7 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
   const sz=11,hp=[...Array(6)].map((_,j)=>`${(x+sz*Math.sin(j*Math.PI/3)).toFixed(1)},${(y-sz*Math.cos(j*Math.PI/3)).toFixed(1)}`).join(" ");
   o+=`<g class="cpin" data-i="${i}"><polygon points="${hp}" fill="${s.c}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" class="cn" fill="${s.t}">${i+1}</text>`;
   o+=`<text x="${lx}" y="${ly-6}" text-anchor="${an}" class="cl">${rep?"Back to "+s.n:s.n}</text><text x="${lx}" y="${ly+8}" text-anchor="${an}" class="cd">${lab}</text></g>`});
- o+=`<g class="cc" data-k="0"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo">Start ›</text></g></svg>`;
+ o+=`<g class="cc" data-k="0"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo">Start ›</text></g></svg></div>`;
  return o}
 function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);p.classList.toggle("ov",i<0);const s=S[i];
  if(!s)p.innerHTML=clock()+gallery(HOME);
