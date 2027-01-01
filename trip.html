@@ -61,9 +61,9 @@ a{color:inherit;text-underline-offset:2px}
 #dayhex .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 #dayhex .hx>i{position:absolute;inset:3px;background:#5b3a24;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s}
 #dayhex .in{position:absolute;inset:20px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;color:inherit;pointer-events:none;z-index:1;text-align:center}
-#dayhex b{font:700 23px/1 var(--sfd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#dayhex small{font:600 9px/1 var(--sf);text-transform:uppercase;white-space:nowrap;letter-spacing:0}
-#dayhex.idle b{font-size:17px}#dayhex.pop .hx{animation:pop .22s ease-out}@keyframes pop{50%{transform:scale(1.06)}}
+#dayhex b{font:700 20px/1 var(--sfd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#dayhex small{font:600 8px/1.1 var(--sf);text-transform:uppercase;white-space:nowrap;letter-spacing:0}
+#dayhex.idle b{font-size:15px}#dayhex.pop .hx{animation:pop .22s ease-out}@keyframes pop{50%{transform:scale(1.06)}}
 .pin{display:flex;flex-direction:column;align-items:center;cursor:pointer;background:none;border:0;padding:0}
 .pin .hx{width:30px;height:34px;display:grid;place-items:center;font:600 13px var(--sf);position:relative;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
 .pin .hx::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -86,9 +86,15 @@ a{color:inherit;text-underline-offset:2px}
 .ph .cap{display:block;font:500 12px/1.25 var(--sf);margin:6px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(hover:hover){.ph:hover .im{filter:brightness(.92)}}
 .maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
-@media(max-width:760px){body{flex-direction:column}main{order:-1;height:50%;flex:none}aside{width:100%;flex:1;min-height:0}#p{padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}#hd{padding:12px 16px 10px}h1{font-size:25px}#dayhex .hx{width:66px;height:76px}#dayhex .in{inset:18px 5px}#dayhex b{font-size:21px}#dayhex.idle b{font-size:15px}#dayhex small{font-size:8.5px}.chev{width:28px;height:28px}}
+@media(max-width:760px){body{flex-direction:column}main{order:-1;height:50%;flex:none}aside{width:100%;flex:1;min-height:0}#p{padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}#hd{padding:12px 16px 10px}h1{font-size:25px}#dayhex .hx{width:66px;height:76px}#dayhex .in{inset:18px 5px}#dayhex b{font-size:18px}#dayhex.idle b{font-size:14px}#dayhex small{font-size:7.5px}.chev{width:28px;height:28px}}
+.kick{height:16px;display:flex;align-items:center}
+#full{display:none;align-items:center;gap:4px;color:var(--blue);font:500 13px/1 var(--sf);padding:0;margin-left:-2px}
+#full::before{content:"";width:7px;height:7px;border:solid var(--blue);border-width:0 0 2px 2px;transform:rotate(45deg);margin:0 1px 0 2px}
+#hd.zoomed #full{display:inline-flex}#hd.zoomed #tag{display:none}
+#ttl h1{cursor:pointer}
+#p>:first-child{margin-top:16px}
 </style></head><body>
-<aside><header id="hd"><div id="ttl"><p class="sub">Italy and Malta family trip</p><h1>Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
+<aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" data-i="-1" aria-label="Show the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span></p><h1 data-i="-1">Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
@@ -116,14 +122,14 @@ const S=[
 ["Sun Jun 6","9:14 train from Florence, arrive Naples 12:13 (booked)|2:35 ferry from Beverello, arrive 3:25 (booked)|Castello Aragonese"],
 ["Mon Jun 7","Beach day: Sant’Angelo and Maronti"],
 ["Tue Jun 8","9:20 boat to Positano, arrive 11:00 (booked)|3:35 boat back, arrive 5:40 (booked)"]]},
-{n:"Malta",at:"VLT",c:"#cc3a45",t:"#fff",w:"Jun 9 – 11 and Jun 13 – 14",z:[11.2,42.4,15.8,35.4],side:[["ROM","Rome"],["FCO","Fiumicino"],["MXK","Marsaxlokk"]],d:[
+{n:"Malta",at:"VLT",c:"#cc3a45",t:"#fff",w:"Jun 9 – 11 and Jun 13 – 14",z:[11.2,42.4,15.8,35.4],side:[["ROM","Rome"],["FCO","Fiumicino"]],d:[
 ["Wed Jun 9, via Rome","About 8:00 ferry to Naples (not booked yet)|About 10:00 train, reaching Roma Termini 11:15; drop bags|3 hours in Rome: Trevi, Pantheon, Piazza Navona|Leave Termini by 2:30|About 5:30 flight to Malta (not booked yet)"],
-["Thu Jun 10","Valletta and the Three Cities"],
-["Sun Jun 13","Marsaxlokk market, then Mdina"],
+["Thu Jun 10","Time with family"],
+["Sun Jun 13","Ferry back from Gozo to Malta|Time with family"],
 ["Mon Jun 14","Fly home"]]},
-{n:"Gozo",at:"GOZ",c:"#8c1730",t:"#fff",w:"Jun 11 – 13, 2 nights",z:[14.05,36.15,14.7,35.75],side:[["COM","Comino"],["VLT","Valletta"]],d:[
-["Fri Jun 11","Ferry to Gozo|Victoria Citadel and Ramla Bay"],
-["Sat Jun 12","Comino’s Blue Lagoon|Sunset at Dwejra, dinner in Xlendi"]]}];
+{n:"Gozo",at:"GOZ",c:"#8c1730",t:"#fff",w:"Jun 11 – 13, 2 nights",z:[14.05,36.15,14.7,35.75],side:[["VLT","Valletta"]],d:[
+["Fri Jun 11","Gozo Channel ferry, Ċirkewwa to Mġarr (about 25 minutes)|Staying at a house in Gozo"],
+["Sat Jun 12","Time in Gozo"]]}];
 const LB=[[7.68,45.07,"Turin"],[8.93,44.41,"Genoa"],[11.34,44.49,"Bologna"],[10.99,45.44,"Verona"],[10.4,43.72,"Pisa"],[11.33,43.32,"Siena"],[16.87,41.12,"Bari"],[13.36,38.12,"Palermo"],[15.09,37.5,"Catania"],[8.54,47.37,"Zurich"],[10.2,36.8,"Tunis"],[14.51,46.06,"Ljubljana"],[12.45,43.94,"San Marino"],[9.11,39.22,"Cagliari"],
 [11.2,40,"Tyrrhenian Sea","sea"],[14.6,42.95,"Adriatic Sea","sea"],[18.2,37.6,"Ionian Sea","sea"],[12.3,36.7,"Strait of Sicily","sea"],[8.6,43.55,"Ligurian Sea","sea"],
 [11.35,46.6,"Dolomites","reg"],[10.3,45.66,"Lake Garda","near"],[14.43,40.82,"Vesuvius","near"],[14.24,40.55,"Capri","near"],[14.6,40.63,"Amalfi","near"]];
@@ -171,10 +177,8 @@ const IDEAS={
 "Jun 7":[["Sant’Angelo, Ischia"],["Spiaggia dei Maronti, Ischia"]],
 "Jun 8":[["Spiaggia Grande, Positano"]],
 "Jun 9":[["Trevi Fountain, Rome"],["Pantheon, Rome"],["Piazza Navona, Rome"]],
-"Jun 10":[["Upper Barrakka Gardens, Valletta"],["Birgu, Malta"]],
-"Jun 11":[["Gozo Channel ferry","https://www.gozochannel.com"],["Cittadella, Victoria, Gozo"],["Ramla Bay, Gozo"]],
-"Jun 12":[["Blue Lagoon, Comino"],["Dwejra Bay, Gozo"],["Xlendi, Gozo"]],
-"Jun 13":[["Marsaxlokk, Malta"],["Mdina, Malta"]]};
+"Jun 11":[["Gozo Channel ferry","https://www.gozochannel.com"]],
+"Jun 13":[["Gozo Channel ferry","https://www.gozochannel.com"]]};
 const links=d=>{const k=(d.match(/(May|Jun) \d+/)||[""])[0],L=IDEAS[k];if(!L)return"";
  return`<p class="links">${L.map(([n,u])=>u?`<a class="o" href="${u}" target="_blank" rel="noopener">${n}</a>`:`<a class="m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n)}" target="_blank" rel="noopener">${n.split(",")[0]}</a>`).join("")}</p>`};
 let sides=[];
@@ -192,8 +196,8 @@ const PH=[["Milan Cathedral","Linate Airport"],
  ["Grand Canal (Venice)","St Mark's Basilica","Doge's Palace","Rialto Bridge","Burano","Murano"],
  ["Florence Cathedral","Ponte Vecchio","Galleria dell'Accademia","Uffizi","Piazzale Michelangelo"],
  ["Aragonese Castle","Ischia","Sant'Angelo, Ischia","Positano","Capri"],
- ["Trevi Fountain","Pantheon, Rome","Piazza Navona","Valletta","Birgu","Mdina","Marsaxlokk"],
- ["Cittadella (Gozo)","Ramla Bay","Dwejra","Xlendi","Comino"]];
+ ["Trevi Fountain","Pantheon, Rome","Piazza Navona","Malta","Valletta"],
+ ["Gozo","Mġarr, Gozo"]];
 const WK=new Map();
 const wurl=t=>"https://en.wikipedia.org/wiki/"+encodeURIComponent(t.replace(/ /g,"_"));
 function gallery(titles){const id="g"+Math.random().toString(36).slice(2,8);
@@ -209,7 +213,7 @@ function paintHex(k){const x=DAYS[k];dh.classList.toggle("idle",k<0);
  const s=k<0||x.i<0?null:S[x.i];dh.querySelector(".hx>i").style.background=s?s.c:k<0?"#5b3a24":"#8a8a8a";
  dh.style.color=s?s.t:"#fff";
  $("dhTop").textContent=k<0?"Days":"Day";$("dhNum").textContent=k<0?"1–"+DAYS.length:k+1;
- $("dhDate").textContent=k<0?"Start ›":x.d.split(",")[0];
+ $("dhDate").textContent=k<0?"Start ›":(x.d.match(/(May|Jun) \d+/)||[""])[0];
  $("dhPrev").disabled=k<0;$("dhNext").disabled=k>=DAYS.length-1;
  dh.setAttribute("aria-label",k<0?"Whole trip":`Day ${k+1} of ${DAYS.length}, ${x.d.split(",")[0]}${s?", "+s.n:""}`);
  dh.classList.remove("pop");void dh.offsetWidth;dh.classList.add("pop")}
@@ -229,15 +233,15 @@ function focusStop(i){const moved=sel!==i;sel=i;const s=S[i];
  zoomUI()}
 const stayLine=s=>`<p class="stay"></p>`;
 /* whole trip, or one stop with all its days */
-function show(i){curDay=-1;paintHex(-1);const s=S[i];
+function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);const s=S[i];
  if(!s)p.innerHTML=`<ol class="group" style="margin-top:16px">${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol>${gallery(HOME)}`;
- else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
+ else p.innerHTML=`<h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
  p.scrollTop=0;focusStop(i)}
 /* one day at a time: only that day is shown, so the panel never jumps */
-function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);
- if(x.i<0){p.innerHTML=`<button class="back" data-i="-1">Whole trip</button>${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
+function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);$("hd").classList.add("zoomed");
+ if(x.i<0){p.innerHTML=`${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
  else{const s=S[x.i],[d,t]=s.d[x.j],n=s.d.length;
-  p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
+  p.innerHTML=`<h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
   focusStop(x.i)}
  p.scrollTop=0}
 document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(Math.min(curDay+1,DAYS.length-1));if(e.target.closest("#dhPrev"))return showDay(curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
