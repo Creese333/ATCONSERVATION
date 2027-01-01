@@ -172,6 +172,7 @@ a{color:inherit;text-underline-offset:2px}
  #cw.compact .dseg{stroke-width:11}#cw.compact .dseg.on{stroke-width:17}
  #cw.nudge>.glass{animation:ng .25s ease-out}@keyframes ng{from{transform:scale(.985)}to{transform:none}}
 }
+.stopno{color:var(--mut);font-weight:600}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" aria-label="Back to the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span><button id="mapbtn" aria-pressed="false">Map</button></p><h1><button id="ttlh" type="button">Milan to Malta</button></h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
@@ -363,13 +364,13 @@ function setMapView(on){document.body.classList.toggle("showmap",on);const b=$("
 function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);if(i>=0)leaving();p.classList.toggle("ov",i<0);const s=S[i];
  markClock(-1,i);setMode(i>=0);
  if(!s)p.innerHTML=gallery(HOME);
- else p.innerHTML=`<h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
+ else p.innerHTML=`<h2><span class="stopno">Stop ${i+1}:</span> ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
  p.scrollTop=0;fitGal();focusStop(i)}
 /* one day at a time: only that day is shown, so the panel never jumps */
 function showDay(k){if(k<0)return goHome();curDay=k;const x=DAYS[k];paintHex(k);$("hd").classList.add("zoomed");leaving();p.classList.remove("ov");markClock(k);setMode(true);
  if(x.i<0){p.innerHTML=`${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
  else{const s=S[x.i],[d,t]=s.d[x.j],n=s.d.length;
-  p.innerHTML=`<h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
+  p.innerHTML=`<h2><span class="stopno">Stop ${x.i+1}:</span> ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
   focusStop(x.i)}
  p.scrollTop=0;fitGal()}
 document.addEventListener("click",e=>{if(e.target.closest("#mapbtn"))return setMapView(!document.body.classList.contains("showmap"));if(e.target.closest("#ccen"))return curDay>=0||$("hd").classList.contains("zoomed")?goHome():showDay(0);if(e.target.closest("#full,#ttlh"))return $("hd").classList.contains("zoomed")?goHome():null;if(e.target.closest("#dayhex"))return $("hd").classList.contains("zoomed")?goHome():showDay(0);const dk=e.target.closest("[data-k]");if(dk)return showDay(+dk.dataset.k);if(e.target.closest("#dhNext"))return showDay((curDay+1)%DAYS.length);if(e.target.closest("#dhPrev"))return curDay<=0?goHome():showDay(curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
