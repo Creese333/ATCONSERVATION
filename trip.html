@@ -112,7 +112,7 @@ a{color:inherit;text-underline-offset:2px}
 #p{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 @media(max-width:760px){#p,#p.ov{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 /* glass card behind the trip clock, over a soft blue-to-white wash */
-#p.ov{background:radial-gradient(130% 80% at 15% 0%,rgba(122,176,230,.55),transparent 62%),radial-gradient(100% 70% at 90% 20%,rgba(160,205,240,.45),transparent 60%),linear-gradient(180deg,#dcebf9 0%,#eef5fc 55%,#fff 100%)}
+#p.ov{background:linear-gradient(180deg,#d3e4f3 0%,#e3eef9 45%,#f6fafe 80%,#fff 100%)}
 .glass{position:relative;margin:12px 0 0;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(28,28,30,.10),0 1px 2px rgba(28,28,30,.06),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);overflow:hidden}
 .glass::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 .glass .clock{position:relative;margin:0;padding:4px 2px}
@@ -175,9 +175,9 @@ const map=new maplibregl.Map({container:"map",bounds:ALL,fitBoundsOptions:{paddi
   physical:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:8},
   topo:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19},
   routes:{type:"geojson",data:routes}},
- layers:[{id:"sea",type:"background",paint:{"background-color":"#c9dfe9"}},
-  {id:"physical",type:"raster",source:"physical",maxzoom:9,paint:{"raster-saturation":-.35,"raster-brightness-min":.38,"raster-contrast":-.1,"raster-opacity":["interpolate",["linear"],["zoom"],7,1,8.5,0]}},
-  {id:"topo",type:"raster",source:"topo",minzoom:7,paint:{"raster-saturation":-.25,"raster-brightness-min":.12,"raster-opacity":["interpolate",["linear"],["zoom"],7,0,8.5,1]}},
+ layers:[{id:"sea",type:"background",paint:{"background-color":"#d8e9f8"}},
+  {id:"physical",type:"raster",source:"physical",maxzoom:9,paint:{"raster-saturation":0,"raster-brightness-min":.4,"raster-contrast":-.15,"raster-opacity":["interpolate",["linear"],["zoom"],7,.5,8.5,0]}},
+  {id:"topo",type:"raster",source:"topo",minzoom:7,paint:{"raster-saturation":-.1,"raster-brightness-min":.2,"raster-opacity":["interpolate",["linear"],["zoom"],7,0,8.5,.8]}},
   {id:"r-shadow",type:"line",source:"routes",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#3b2a1a","line-opacity":.1,"line-width":10}},
   {id:"r-halo",type:"line",source:"routes",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#fff","line-opacity":.85,"line-width":6}},
   ...Object.keys(COL).map(t=>({id:"r-"+t,type:"line",source:"routes",filter:["==",["get","t"],t],layout:{"line-cap":t=="boat"?"round":"butt","line-join":"round"},paint:{"line-color":COL[t],"line-width":t=="boat"?3:2.6,"line-dasharray":DASH[t]}}))]}});
