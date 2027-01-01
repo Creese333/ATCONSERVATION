@@ -105,10 +105,9 @@ a{color:inherit;text-underline-offset:2px}
 .clock .cc{cursor:pointer}
 #p.ov>.clock{margin:12px 0 0}
 @media(max-width:760px){main{height:46%}#p.ov{overflow:hidden;display:flex;flex-direction:column;touch-action:none;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#p.ov>.clock{flex:1 1 0;min-height:0;height:100%;width:100%;margin:6px 0 0}#p.ov>.gh,#p.ov>.gal{display:none}}
-/* title block sits at the bottom, the panel content above it */
-#hd{order:2;border-bottom:0;border-top:.5px solid var(--sep);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-#p{order:1;padding-bottom:12px}
-@media(max-width:760px){#hd{padding:10px 16px calc(8px + env(safe-area-inset-bottom,0px))}#p,#p.ov{padding-bottom:8px}}
+/* title bar sits between the map and the details */
+#p{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:760px){#p,#p.ov{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 /* glass card behind the trip clock, over a soft blue-to-white wash */
 #p.ov{background:radial-gradient(130% 80% at 15% 0%,rgba(122,176,230,.55),transparent 62%),radial-gradient(100% 70% at 90% 20%,rgba(160,205,240,.45),transparent 60%),linear-gradient(180deg,#dcebf9 0%,#eef5fc 55%,#fff 100%)}
 .glass{position:relative;margin:12px 0 0;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(28,28,30,.10),0 1px 2px rgba(28,28,30,.06),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);overflow:hidden}
