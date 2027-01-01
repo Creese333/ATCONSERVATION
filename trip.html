@@ -183,11 +183,13 @@ a{color:inherit;text-underline-offset:2px}
 <div id="p" aria-live="polite"></div></aside>
 <main><div id="map" role="region" aria-label="Map of the route from Milan to Malta"></div></main>
 <script>
-const P={LIN:[9.277,45.445],DES:[10.54,45.47],RIV:[10.842,45.885],LIM:[10.792,45.813],MAL:[10.809,45.764],MOL:[10.963,46.142],PES:[10.689,45.439],VEN:[12.321,45.441],FLR:[11.248,43.776],ROM:[12.5,41.901],FCO:[12.239,41.8],NAP:[14.258,40.84],ISC:[13.943,40.742],POS:[14.485,40.628],LAC:[13.889,40.756],VLT:[14.515,35.899],GOZ:[14.24,36.044],COM:[14.323,36.013],MXK:[14.544,35.842]};
+const P={DUB:[-6.27,53.42],LIN:[9.277,45.445],DES:[10.54,45.47],RIV:[10.842,45.885],LIM:[10.792,45.813],MAL:[10.809,45.764],MOL:[10.963,46.142],PES:[10.689,45.439],VEN:[12.321,45.441],FLR:[11.248,43.776],ROM:[12.5,41.901],FCO:[12.239,41.8],NAP:[14.258,40.84],ISC:[13.943,40.742],POS:[14.485,40.628],LAC:[13.889,40.756],VLT:[14.515,35.899],GOZ:[14.24,36.044],COM:[14.323,36.013],MXK:[14.544,35.842]};
 const pr=([o,a])=>[o*100,-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))*180/Math.PI*100];
 /* route: type, points */
-const R=[["car","LIN","RIV"],["boat","RIV","DES"],["car","DES","PES"],["rail","PES","VEN"],["rail","VEN","FLR"],["rail","FLR","ROM","NAP"],["boat","NAP","ISC"],["boat","ISC","POS"],["rail","NAP","ROM"],["rail","ROM","FCO"],["air","FCO","VLT"],["boat","VLT","GOZ"]];
+const R=[["air","DUB","LIN"],["car","LIN","RIV"],["boat","RIV","DES"],["car","DES","PES"],["rail","PES","VEN"],["rail","VEN","FLR"],["rail","FLR","ROM","NAP"],["boat","NAP","ISC"],["boat","ISC","POS"],["rail","NAP","ROM"],["rail","ROM","FCO"],["air","FCO","VLT"],["boat","VLT","GOZ"]];
 const S=[
+{n:"Dublin",at:"DUB",c:"#5e8c6a",t:"#ffffff",w:"May 27 – 28, overnight flight and connection",z:[-7.4,54.0,-5.2,52.9],note:"Overnight on the plane, connecting at Dublin Airport",d:[
+["Thu May 27","Fly from Dulles at 5:15 pm, overnight to Dublin|Connect at Dublin Airport Friday morning for the flight to Linate"]]},
 {n:"Milan",at:"LIN",c:"#d9f3ee",t:"#173b36",w:"May 28, arrival at Linate",z:[8.6,46.25,11.3,45.1],d:[
 ["Fri May 28","Land at Linate 10:40 from Dublin|Passport control|Meet the booked transfer to Riva, about 3 hours"]]},
 {n:"Riva del Garda",at:"RIV",c:"#9ee3d8",t:"#173b36",w:"May 28 – Jun 2, 5 nights",z:[9.0,46.35,11.3,45.3],side:[["LIM","Limone"],["MAL","Malcesine"],["MOL","Molveno"],["DES","Desenzano"]],d:[
@@ -268,15 +270,15 @@ const links=d=>{const k=(d.match(/(May|Jun) \d+/)||[""])[0],L=IDEAS[k];if(!L)ret
 let sides=[];
 /* one hexagon per day, in date order */
 const MO={May:5,Jun:6},key=d=>{const m=d.match(/(May|Jun) (\d+)/);return MO[m[1]]*100+ +m[2]};
-const DAYS=[{d:"Thu May 27",i:-1,t:"Fly from Dulles at 5:15 pm, overnight via Dublin"}];
-S.forEach((s,i)=>s.d.forEach(([d],j)=>{if(i==0)return;DAYS.push({d,i,j})}));
+const DAYS=[];
+S.forEach((s,i)=>s.d.forEach(([d],j)=>{if(i==1)return;DAYS.push({d,i,j})}));
 DAYS.sort((a,b)=>key(a.d)-key(b.d));
 let curDay=-1;
 const dh=$("dayhex");
 /* photos: Wikipedia articles; image and link are pulled live from Wikipedia */
-const SHORT=["May 28<br>Arrive at Linate","May 28 – Jun 2<br>5 nights","Jun 2 – 4<br>2 nights","Jun 4 – 6<br>2 nights","Jun 6 – 9<br>3 nights","Jun 9 – 11, 13 – 14<br>3 nights","Jun 11 – 13<br>2 nights"];
+const SHORT=["May 27 – 28<br>Overnight connection","May 28<br>Arrive at Linate","May 28 – Jun 2<br>5 nights","Jun 2 – 4<br>2 nights","Jun 4 – 6<br>2 nights","Jun 6 – 9<br>3 nights","Jun 9 – 11, 13 – 14<br>3 nights","Jun 11 – 13<br>2 nights"];
 const HOME=["Lake Garda","Venice","Florence Cathedral","Ischia","Capri","Valletta","Gozo"];
-const PH=[["Milan Cathedral","Linate Airport"],
+const PH=[["Dublin Airport","Dublin"],["Milan Cathedral","Linate Airport"],
  ["Riva del Garda","Lake Garda","Malcesine","Monte Baldo","Limone sul Garda","Arco, Trentino","Lake Molveno"],
  ["Grand Canal (Venice)","St Mark's Basilica","Doge's Palace","Rialto Bridge","Burano","Murano"],
  ["Florence Cathedral","Ponte Vecchio","Galleria dell'Accademia","Uffizi","Piazzale Michelangelo"],
@@ -304,8 +306,8 @@ function paintHex(k){const x=DAYS[k];dh.classList.toggle("idle",k<0);
  dh.classList.remove("pop");void dh.offsetWidth;dh.classList.add("pop")}
 function zoomUI(){const z=map.getZoom(),far=z<6.2;
  lbs.forEach(({k,m})=>m.getElement().style.display=k=="near"?(z>=6.8&&z<8.5?"":"none"):(z>=7.5?"none":""));
- pins[6].getElement().style.display=far&&sel!=6?"none":"";
- pins[5].getElement().querySelector("span").textContent=far&&sel!=5?"Malta and Gozo":S[5].n;
+ pins[7].getElement().style.display=far&&sel!=7?"none":"";
+ pins[6].getElement().querySelector("span").textContent=far&&sel!=6?"Malta and Gozo":S[6].n;
  const pp=pins.filter(m=>m.getElement().style.display!="none").map(m=>map.project(m.getLngLat()));
  sides.forEach(m=>{const q=map.project(m.getLngLat());m.getElement().style.display=pp.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<34)?"none":""})}
 map.on("zoom",zoomUI);map.on("moveend",zoomUI);
@@ -316,7 +318,7 @@ function focusStop(i){const moved=sel!==i;sel=i;const s=S[i];
   if(s)for(const[k,n]of s.side||[])if(!S.some(o=>o.at==k)){const e=document.createElement("div");e.className="side";e.innerHTML=`<i></i><span>${n}</span>`;sides.push(new maplibregl.Marker({element:e,anchor:"top",offset:[0,-5]}).setLngLat(P[k]).addTo(map))}
   map.fitBounds(s?bnd(s.z):ALL,{padding:40,duration:800})}
  zoomUI()}
-const stayLine=s=>`<p class="stay"></p>`;
+const stayLine=s=>`<p class="stay">${s.note?s.note:""}</p>`;
 /* whole trip, or one stop with all its days */
 
 /* overview: the trip as a hexagon clock; home at 12 o'clock, then day by day clockwise back home */
@@ -330,14 +332,14 @@ function clock(){const N=DAYS.length,C=[206,152],R=88,V=[...Array(7)].map((_,j)=
  DAYS.forEach((x,k)=>{const s=S[x.i],c=s?s.c:"#c7c7cc";o+=`<polyline class="dseg" data-k="${k}" points="${seg(T(k)+g,T(k+1)-g)}" stroke="${c}"><title>Day ${k+1}: ${x.d}</title></polyline>`});
  const runs=[];DAYS.forEach((x,k)=>{if(x.i<0)return;const r=runs[runs.length-1];if(r&&r.i==x.i&&r.b==k)r.b=k+1;else runs.push({i:x.i,a:k,b:k+1})});
  const md=d=>(d.match(/(May|Jun) \d+/)||[""])[0],dl=r=>{const a=md(DAYS[r.a].d),z=md(DAYS[Math.min(r.b,N-1)].d);return r.b-r.a<2&&r.b>=N?a:a+" – "+z.replace(/^(\w+) /,(m,w)=>a.startsWith(w)?"":w+" ")};
- const pins=[{i:0,t:T(1),lab:"May 28, arrive"}];const seen={};
+ const pins=[{i:1,t:T(1),lab:"May 27 – 28, flights",name:"Dublin, then Milan"}];const seen={};
  runs.forEach(r=>{if(!seen[r.i])pins.push(seen[r.i]={i:r.i,t:(T(r.a)+T(r.b))/2,lab:dl(r)});else seen[r.i].lab+=", "+dl(r).replace(/^Jun /,"")});
  {const [x,y]=V[0];o+=`<g class="chome"><circle cx="${x}" cy="${y}" r="12" fill="#1c1c1e" stroke="#fff" stroke-width="2"/><path d="M${x-5.5} ${y+.5}L${x} ${y-5}L${x+5.5} ${y+.5}M${x-3.8} ${y-1}V${y+5}H${x+3.8}V${y-1}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><text x="${x-16}" y="${y-14}" text-anchor="end" class="cl">Home</text><text x="${x-16}" y="${y}" text-anchor="end" class="cd">Shepherdstown, WV</text></g>`}
- pins.forEach(({i,t,lab,rep})=>{const s=S[i],[x,y]=pt(t),dx=x-C[0],dy=y-C[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+ pins.forEach(({i,t,lab,rep,name})=>{const s=S[i],[x,y]=pt(t),dx=x-C[0],dy=y-C[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
   const lx=C[0]+ux*(R+22),ly=C[1]+uy*(R+18)+(uy<-.8?-6:uy>.8?10:4),an=ux>.3?"start":ux<-.3?"end":"middle";
   const sz=11,hp=[...Array(6)].map((_,j)=>`${(x+sz*Math.sin(j*Math.PI/3)).toFixed(1)},${(y-sz*Math.cos(j*Math.PI/3)).toFixed(1)}`).join(" ");
   o+=`<g class="cpin" data-i="${i}"><polygon points="${hp}" fill="${s.c}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" class="cn" fill="${s.t}">${i+1}</text>`;
-  o+=`<text x="${lx}" y="${ly-6}" text-anchor="${an}" class="cl">${rep?"Back to "+s.n:s.n}</text><text x="${lx}" y="${ly+8}" text-anchor="${an}" class="cd">${lab}</text></g>`});
+  if(i!=0)o+=`<text x="${lx+(name?6:0)}" y="${ly-6}" text-anchor="${name?"start":an}" class="cl">${name||s.n}</text><text x="${lx+(name?6:0)}" y="${ly+8}" text-anchor="${name?"start":an}" class="cd">${lab}</text>`;o+=`</g>`});
  HANDS=DAYS.map((_,k)=>pt((T(k)+T(k+1))/2));CC=C;
  o+=`<circle id="cnow" cx="${C[0]}" cy="${C[1]}" r="7"/>`;
  o+=`<g class="cc" id="ccen"><text x="${C[0]}" y="${C[1]-8}" text-anchor="middle" class="cbig" id="cbig">${N} days</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" class="cd" id="csub">May 27 – Jun 14</text><text x="${C[0]}" y="${C[1]+28}" text-anchor="middle" class="cgo" id="cgo">Start ›</text></g></svg><div class="cinfo"><b id="ciDay"></b><span id="ciDate"></span><span id="ciStop"></span></div><p class="swipe"><span>‹</span> Swipe to step through the days <span>›</span></p></div>`;
@@ -367,7 +369,7 @@ function setMapView(on){document.body.classList.toggle("showmap",on);const b=$("
 function show(i){curDay=-1;paintHex(-1);$("hd").classList.toggle("zoomed",i>=0);if(i>=0)leaving();p.classList.toggle("ov",i<0);const s=S[i];
  markClock(-1,i);setMode(i>=0);
  if(!s)p.innerHTML=gallery(HOME);
- else p.innerHTML=`<div class="stophd" style="--sc:${s.c};--st:${s.t}"><span class="stopno">Stop ${i+1}</span><h2>${s.n}</h2><p class="sdates">${s.w}</p></div>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
+ else p.innerHTML=`<div class="stophd" style="--sc:${s.c};--st:${s.t}"><span class="stopno">Stop ${i+1}</span><h2>${s.n}</h2><p class="sdates">${s.w}</p></div>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<S.length-1?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
  p.scrollTop=0;fitGal();focusStop(i)}
 /* one day at a time: only that day is shown, so the panel never jumps */
 function showDay(k){if(k<0)return goHome();curDay=k;const x=DAYS[k];paintHex(k);$("hd").classList.add("zoomed");leaving();p.classList.remove("ov");markClock(k);setMode(true);
