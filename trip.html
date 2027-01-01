@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Milan to Malta family trip map</title>
 <meta name="claude:search" content="A clickable MapLibre map of a family trip through Italy and Malta in May and June 2027. Tap a numbered stop or a day to see the plan, trains, ferries and lodging. Styled like the printed itinerary map with shaded relief and hexagon markers.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -8,9 +8,10 @@
 :root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mut:#8e8e93;--sep:rgba(60,60,67,.18);--blue:#007aff;--sea:#c9dfe9;--route:#5b3a24;
  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;--sfd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
 }
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}html{height:-webkit-fill-available}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}html{height:-webkit-fill-available;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--sf);display:flex;-webkit-font-smoothing:antialiased;height:100vh;height:100dvh;position:fixed;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
-aside{width:400px;overflow-y:auto;overflow-x:hidden;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));flex:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+aside{width:400px;flex:none;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+#p{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 main{flex:1;position:relative;min-width:0;background:var(--sea);touch-action:none}
 #map{position:absolute;inset:0}
 h1{font:700 28px/1.08 var(--sfd);letter-spacing:-.025em;margin:2px 0 4px}
@@ -21,7 +22,7 @@ h2+.sub{margin:2px 0 0}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit;text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#hd{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:3;margin:0 -16px;padding:14px 16px 12px;
+#hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;position:relative;z-index:3;margin:0;padding:14px 16px 12px;touch-action:none;user-select:none;-webkit-user-select:none;
  background:rgba(242,242,247,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
 #ttl{min-width:0;flex:1}#ttl h1{white-space:nowrap}#ttl .sub:first-child{font-weight:500;color:#6e6e73}
 .group{list-style:none;padding:0;margin:0;background:var(--card);border-radius:12px;overflow:hidden}
@@ -52,7 +53,7 @@ a{color:inherit;text-underline-offset:2px}
 .links a.m::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ff3b30;margin:0 5px 0 0}
 @media(hover:hover){.links a:hover{filter:brightness(.95)}}
 #dayctl{display:flex;align-items:center;gap:4px;flex:none;margin-right:2px}
-.chev{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .1s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.chev{touch-action:manipulation;width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .1s,opacity .2s;-webkit-tap-highlight-color:transparent}
 .chev svg{width:9px;height:15px;fill:none;stroke:var(--blue);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .chev:active{transform:scale(.9)}.chev:disabled{opacity:.35;cursor:default}.chev:disabled:active{transform:none}
 #dayhex{flex:none;color:#fff}
@@ -85,7 +86,7 @@ a{color:inherit;text-underline-offset:2px}
 .ph .cap{display:block;font:500 12px/1.25 var(--sf);margin:6px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(hover:hover){.ph:hover .im{filter:brightness(.92)}}
 .maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
-@media(max-width:760px){body{flex-direction:column}main{order:-1;height:50%;flex:none}aside{width:100%;flex:1;min-height:0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}#hd{padding:12px 16px 10px}h1{font-size:25px}#dayhex .hx{width:66px;height:76px}#dayhex .in{inset:18px 5px}#dayhex b{font-size:21px}#dayhex.idle b{font-size:15px}#dayhex small{font-size:8.5px}.chev{width:28px;height:28px}}
+@media(max-width:760px){body{flex-direction:column}main{order:-1;height:50%;flex:none}aside{width:100%;flex:1;min-height:0}#p{padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}#hd{padding:12px 16px 10px}h1{font-size:25px}#dayhex .hx{width:66px;height:76px}#dayhex .in{inset:18px 5px}#dayhex b{font-size:21px}#dayhex.idle b{font-size:15px}#dayhex small{font-size:8.5px}.chev{width:28px;height:28px}}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub">Italy and Malta family trip</p><h1>Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
@@ -231,19 +232,20 @@ const stayLine=s=>`<p class="stay"></p>`;
 function show(i){curDay=-1;paintHex(-1);const s=S[i];
  if(!s)p.innerHTML=`<ol class="group" style="margin-top:16px">${S.map((s,i)=>`<li><button data-i="${i}"><span class="hex" style="background:${s.c};color:${s.t}">${i+1}</span><span>${s.n}<small>${s.w}</small></span></button></li>`).join("")}</ol>${gallery(HOME)}`;
  else p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${s.d.map(([d,t])=>dayCard(d,t)).join("")}${i<6?`<button class="next" data-i="${i+1}">Next stop: ${S[i+1].n}</button>`:""}${gallery(PH[i])}`;
- p.parentNode.scrollTop=0;focusStop(i)}
+ p.scrollTop=0;focusStop(i)}
 /* one day at a time: only that day is shown, so the panel never jumps */
 function showDay(k){if(k<0)return show(-1);curDay=k;const x=DAYS[k];paintHex(k);
  if(x.i<0){p.innerHTML=`<button class="back" data-i="-1">Whole trip</button>${dayCard(x.d,x.t,"Day 1 of "+DAYS.length)}${gallery(HOME)}`;focusStop(-1)}
  else{const s=S[x.i],[d,t]=s.d[x.j],n=s.d.length;
   p.innerHTML=`<button class="back" data-i="-1">Whole trip</button><h2>${x.i+1}. ${s.n}</h2><p class="sub">${s.w}</p>${stayLine(s)}${dayCard(d,t,`Day ${k+1} of ${DAYS.length}`)}${n>1?`<button class="next" data-i="${x.i}">All ${n} days in ${s.n}</button>`:""}${gallery(PH[x.i])}`;
   focusStop(x.i)}
- p.parentNode.scrollTop=0}
+ p.scrollTop=0}
 document.addEventListener("click",e=>{if(e.target.closest("#dhNext"))return showDay(Math.min(curDay+1,DAYS.length-1));if(e.target.closest("#dhPrev"))return showDay(curDay-1);const t=e.target.closest("[data-i]");if(t)show(+t.dataset.i)});
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key=="ArrowRight")showDay(Math.min(curDay+1,DAYS.length-1));if(e.key=="ArrowLeft"&&curDay>=0)showDay(curDay-1)});
 /* on a phone, swipe the panel left or right to change day */
 let tx=null,ty=null;p.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 p.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
  if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!e.target.closest(".gal")){if(dx<0)showDay(Math.min(curDay+1,DAYS.length-1));else if(curDay>=0)showDay(curDay-1)}});
+["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest("#map"))e.preventDefault()},{passive:false}));
 show(-1);
 </script></body></html>
