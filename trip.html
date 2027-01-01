@@ -105,6 +105,10 @@ a{color:inherit;text-underline-offset:2px}
 .clock .cc{cursor:pointer}
 #p.ov>.clock{margin:12px 0 0}
 @media(max-width:760px){main{height:46%}#p.ov{overflow:hidden;display:flex;flex-direction:column;touch-action:none;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#p.ov>.clock{flex:1 1 0;min-height:0;height:100%;width:100%;margin:6px 0 0}#p.ov>.gh,#p.ov>.gal{display:none}}
+/* title block sits at the bottom, the panel content above it */
+#hd{order:2;border-bottom:0;border-top:.5px solid var(--sep);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#p{order:1;padding-bottom:12px}
+@media(max-width:760px){#hd{padding:10px 16px calc(8px + env(safe-area-inset-bottom,0px))}#p,#p.ov{padding-bottom:8px}}
 </style></head><body>
 <aside><header id="hd"><div id="ttl"><p class="sub kick"><button id="full" data-i="-1" aria-label="Show the full trip">Full trip</button><span id="tag">Italy and Malta family trip</span></p><h1 data-i="-1">Milan to Malta</h1><p class="sub">May 27 to June 14, 2027</p></div><div id="dayctl" role="group" aria-label="Step through the trip by day"><button type="button" class="chev" id="dhPrev" aria-label="Previous day" disabled><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><div id="dayhex" class="idle" aria-live="polite"><span class="hx"><i></i><span class="in"><small id="dhTop">Days</small><b id="dhNum">1–19</b><small id="dhDate">Start ›</small></span></span></div><button type="button" class="chev" id="dhNext" aria-label="Next day"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
 </header>
